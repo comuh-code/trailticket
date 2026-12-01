@@ -55,6 +55,14 @@ RSpec.describe 'Trailticket API' do
       expect(json.dig('errors', 'title')).to be_present
     end
 
+    it 'opens a ticket with the urgency the user gave' do
+      post '/trailticket/tickets', as: :json, headers: auth(member),
+                                   params: { ticket: { title: 'Bug', body: 'x', urgency: 'low' } }
+
+      expect(response).to have_http_status(:created)
+      expect(json).to include('urgency' => 'low', 'priority' => 'normal')
+    end
+
     it 'opens a ticket with a category when categories are on' do
       allow(Trailticket.config).to receive(:categories).and_return(%w[incident service_request])
 

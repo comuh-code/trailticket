@@ -2,7 +2,8 @@
 
 class Trailticket::OpenTicket
   RESERVED_CONTEXT_KEYS = %w[page trail fields errors].freeze
-  OPTIONS = %i[priority context screenshot subject user_agent page_url metadata category].freeze
+  OPTIONS = %i[priority context screenshot subject user_agent page_url metadata category
+               urgency].freeze
 
   def self.call(**attributes)
     new(**attributes).call
@@ -12,7 +13,7 @@ class Trailticket::OpenTicket
     options.assert_valid_keys(*OPTIONS)
     OPTIONS.each { |name| instance_variable_set(:"@#{name}", options[name]) }
     @attributes = { author: author, title: title, body: body, subject: @subject,
-                    category: @category.presence }
+                    category: @category.presence, urgency: @urgency.presence }
     @metadata = normalize_metadata(@metadata)
   end
 

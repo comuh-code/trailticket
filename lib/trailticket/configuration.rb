@@ -6,6 +6,7 @@ class Trailticket::Configuration
   include Trailticket::ConfigurationValidation
 
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
+  LEVELS = %w[low medium high].freeze
 
   # --- Who is the user ---------------------------------------------------
 

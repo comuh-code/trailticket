@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Trailticket::TicketSerializer
-  FIELDS = %i[id title body status priority suggested_priority category page_url].freeze
+  FIELDS = %i[id title body status priority suggested_priority category urgency page_url].freeze
   PEOPLE = %i[author assignee closed_by].freeze
   TIMES = %i[closed_at archived_at created_at updated_at].freeze
 

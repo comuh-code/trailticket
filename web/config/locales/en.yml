@@ -10,6 +10,10 @@ en:
       normal: Normal
       high: High
       urgent: Urgent
+    urgencies:
+      low: Low
+      medium: Medium
+      high: High
     web:
       title: Tickets
       board: Board
@@ -54,6 +58,7 @@ en:
         author: Author
         subject: Subject
         category: Category
+        urgency: Urgency
         assignee: Assignee
         page_url: Page
         created_at: Opened

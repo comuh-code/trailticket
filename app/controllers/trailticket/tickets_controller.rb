@@ -80,7 +80,8 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
 
   def new_ticket_attributes
     attrs = params.require(:ticket)
-    fields = %i[title body priority context screenshot category].index_with { |key| attrs[key] }
+    fields = %i[title body priority context screenshot category urgency]
+             .index_with { |key| attrs[key] }
     fields.merge(author: ticket_user, user_agent: request.user_agent)
   end
 

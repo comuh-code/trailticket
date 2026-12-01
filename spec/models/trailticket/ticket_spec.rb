@@ -134,6 +134,30 @@ RSpec.describe Trailticket::Ticket do
     end
   end
 
+  describe 'urgency' do
+    it 'accepts low, medium, high or none' do
+      expect(build(:ticket, author: member, urgency: 'high')).to be_valid
+      expect(build(:ticket, author: member)).to be_valid
+      expect(build(:ticket, author: member, urgency: 'asap')).not_to be_valid
+    end
+
+    it 'is stored by open_ticket without touching the priority' do
+      ticket = Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', urgency: 'high')
+
+      expect(ticket.reload).to have_attributes(urgency: 'high', priority: 'normal',
+                                               suggested_priority: nil)
+    end
+
+    it 'is neither the priority nor the suggestion with triage on' do
+      allow(Trailticket.config).to receive(:triage).and_return(true)
+
+      ticket = Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', urgency: 'high')
+
+      expect(ticket.reload).to have_attributes(urgency: 'high', priority: nil,
+                                               suggested_priority: nil)
+    end
+  end
+
   describe 'categories' do
     it 'refuses any category while they are off' do
       expect(build(:ticket, author: member)).to be_valid
