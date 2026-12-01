@@ -14,6 +14,10 @@ pt-BR:
       low: Baixa
       medium: Média
       high: Alta
+    impacts:
+      low: Baixo
+      medium: Médio
+      high: Alto
     web:
       title: Chamados
       board: Quadro
@@ -59,12 +63,14 @@ pt-BR:
         subject: Assunto
         category: Classificação
         urgency: Urgência
+        impact: Impacto avaliado
         assignee: Responsável
         page_url: Página
         created_at: Aberto em
         updated_at: Atualizado em
         closed_at: Fechado em
         closed_by: Fechado por
+        triaged_by: Triado por
       ticket:
         opened_by: "Aberto por %{author}"
         description: Descrição
@@ -91,6 +97,12 @@ pt-BR:
         save: Salvar
         nobody: Ninguém
         invalid_assignee: Essa pessoa não pode ser responsável.
+        computed_priority: Prioridade (calculada)
+        urgency_required: "Este chamado não tem urgência, então a prioridade não pode ser calculada."
+        impact_hints:
+          high: Impede o trabalho ou afeta muitos usuários.
+          medium: O trabalho segue, com limitação ou contorno.
+          low: Dúvida, ajuste ou sugestão, sem impacto imediato.
       triage:
         no_priority: Sem prioridade
         choose: Escolha…
@@ -98,6 +110,8 @@ pt-BR:
         suggested_short: "%{text} (sugerida: %{priority})"
         hint: "Defina a prioridade para tirar de %{status}."
         required: "Defina a prioridade antes de tirar de %{status}."
+        hint_impact: "Avalie o impacto para tirar de %{status}."
+        required_impact: "Avalie o impacto antes de tirar de %{status}."
       archive:
         button: Arquivar
         unarchive: Desarquivar

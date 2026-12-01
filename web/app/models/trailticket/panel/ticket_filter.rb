@@ -2,8 +2,6 @@
 
 class Trailticket::Panel::TicketFilter
   ARCHIVED = %w[only all].freeze
-  PRIORITIES = (Trailticket::Ticket::PRIORITIES + ['none']).freeze
-
   ASSIGNEES = %w[me none].freeze
 
   attr_reader :to_h
@@ -13,7 +11,7 @@ class Trailticket::Panel::TicketFilter
     @to_h = {
       q: params.fetch(:q, '').to_s.strip.first(200),
       status: params.fetch(:status, nil).presence_in(Trailticket.config.statuses),
-      priority: params.fetch(:priority, nil).presence_in(PRIORITIES),
+      priority: params.fetch(:priority, nil).presence_in(priority_options),
       assignee: params.fetch(:assignee, nil).presence_in(ASSIGNEES + assignee_keys),
       archived: params.fetch(:archived, nil).presence_in(ARCHIVED)
     }.merge(category_filter(params))
@@ -29,6 +27,10 @@ class Trailticket::Panel::TicketFilter
   end
 
   private
+
+  def priority_options
+    Trailticket::Ticket.available_priorities + ['none']
+  end
 
   def category_filter(params)
     categories = Trailticket.config.categories

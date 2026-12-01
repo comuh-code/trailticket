@@ -14,6 +14,10 @@ en:
       low: Low
       medium: Medium
       high: High
+    impacts:
+      low: Low
+      medium: Medium
+      high: High
     web:
       title: Tickets
       board: Board
@@ -59,12 +63,14 @@ en:
         subject: Subject
         category: Category
         urgency: Urgency
+        impact: Impact
         assignee: Assignee
         page_url: Page
         created_at: Opened
         updated_at: Updated
         closed_at: Closed
         closed_by: Closed by
+        triaged_by: Triaged by
       ticket:
         opened_by: "Opened by %{author}"
         description: Description
@@ -91,6 +97,12 @@ en:
         save: Save
         nobody: Nobody
         invalid_assignee: This person cannot be assigned.
+        computed_priority: Priority (computed)
+        urgency_required: "This ticket has no urgency, so its priority cannot be computed."
+        impact_hints:
+          high: Stops the work or affects many users.
+          medium: The work goes on, with a limitation or a workaround.
+          low: A question, adjustment or suggestion, with no immediate impact.
       triage:
         no_priority: No priority
         choose: Choose…
@@ -98,6 +110,8 @@ en:
         suggested_short: "%{text} (suggested: %{priority})"
         hint: "Set the priority to move it out of %{status}."
         required: "Set the priority before moving it out of %{status}."
+        hint_impact: "Set the impact to move it out of %{status}."
+        required_impact: "Set the impact before moving it out of %{status}."
       archive:
         button: Archive
         unarchive: Unarchive

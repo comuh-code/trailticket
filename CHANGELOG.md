@@ -10,6 +10,23 @@
 - `urgency` (`low`, `medium` or `high`): how urgent the problem is for whoever opens the ticket,
   given to `Trailticket.open_ticket(urgency:)` or in `POST /tickets`. Read-only on the ticket
   page, never changes the priority. Labels: `trailticket.urgencies.*`
+- Triage by matrix: `config.priority_matrix` (`{ impact => { urgency => priority } }`, the 9
+  combinations of `low`/`medium`/`high`) replaces the priority select on the ticket page with an
+  impact select, the impact criteria (`trailticket.web.details.impact_hints.*`), the computed
+  priority and the urgency. The priority is computed on save and never set by hand (the panel,
+  the JSON API and your code get a validation error). `config.default_urgency` is used for
+  tickets without urgency. Needs `config.triage = true`. Off by default
+- `triaged_at` and `triaged_by`, recorded once, when a ticket gets its first priority with
+  triage on, and shown on the ticket page and in the JSON API (with `impact`)
+- `config.on_triaged`: hook `->(ticket, actor)`, run after commit, once per ticket
+- `config.priorities`: the priorities the interface offers and saving accepts, e.g.
+  `%w[high normal low]`. Always shown in the default order. Without triage it must include
+  `normal`, the default priority
+- `config.time_zone`: the zone the panel shows times in, as a name or a callable
+
+### Changed
+- With triage on, tickets without a priority come first in the initial column of the board (they
+  came last, and a column only shows 50 cards)
 
 ### Upgrading
 - New migrations: `bin/rails trailticket:install:migrations && bin/rails db:migrate`

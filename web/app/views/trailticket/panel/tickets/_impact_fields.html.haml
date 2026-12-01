@@ -1,0 +1,16 @@
+%label.tt-field
+  %span= tt('fields.impact')
+  %select{name: 'impact'}
+    - if ticket.impact.nil?
+      %option{value: ''}= tt('triage.choose')
+    - Trailticket::Ticket::LEVELS.reverse_each do |level|
+      %option{value: level, selected: ticket.impact == level}= impact_label(level)
+%dl.tt-details{data: { tt_impact_hints: true }}
+  - Trailticket::Ticket::LEVELS.reverse_each do |level|
+    %dt= impact_label(level)
+    %dd= tt("details.impact_hints.#{level}")
+%dl.tt-details
+  %dt= tt('details.computed_priority')
+  %dd{data: { tt_computed_priority: true }}= triage_badge(ticket)
+  %dt= tt('fields.urgency')
+  %dd{data: { tt_form_urgency: true }}= ticket.urgency ? urgency_label(ticket.urgency) : Trailticket::Panel::ApplicationHelper::EMPTY

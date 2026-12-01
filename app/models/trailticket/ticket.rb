@@ -3,9 +3,10 @@
 class Trailticket::Ticket < Trailticket::ApplicationRecord
   include Archiving
   include History
+  include Triage
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES
-  PRIORITIES = %w[low normal high urgent].freeze
+  PRIORITIES = Trailticket::Configuration::PRIORITIES
   LEVELS = Trailticket::Configuration::LEVELS
 
   belongs_to :author, polymorphic: true
@@ -120,11 +121,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   end
 
   def notify_status_change
-    hook = Trailticket.config.on_status_changed
-    return unless hook
-
     from, to = saved_change_to_status
-    args = [self, from, to, @status_actor]
-    hook.call(*(hook.arity.between?(0, 3) ? args.first(hook.arity) : args))
+    Trailticket.run_hook(Trailticket.config.on_status_changed, self, from, to, @status_actor)
   end
 end

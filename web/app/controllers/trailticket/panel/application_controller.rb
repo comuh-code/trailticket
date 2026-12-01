@@ -4,6 +4,7 @@ class Trailticket::Panel::ApplicationController < ActionController::Base
   protect_from_forgery with: :exception
   layout 'trailticket/panel/application'
 
+  around_action :use_trailticket_time_zone
   before_action :authorize_trailticket_web!
   before_action { Trailticket::Current.actor = current_actor }
 
@@ -32,6 +33,12 @@ class Trailticket::Panel::ApplicationController < ActionController::Base
 
   def current_actor
     Trailticket.config.current_actor&.call(request)
+  end
+
+  def use_trailticket_time_zone(&)
+    zone = Trailticket.config.time_zone
+    zone = zone.call if zone.respond_to?(:call)
+    zone ? Time.use_zone(zone, &) : yield
   end
 
   def authorize_trailticket_web!

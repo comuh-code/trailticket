@@ -132,6 +132,229 @@ RSpec.describe Trailticket::Ticket do
       config.categories = []
       expect { config.validate! }.to raise_error(ArgumentError, /categories cannot be empty/)
     end
+
+    it 'accepts the matrix setup and rejects an inconsistent one' do
+      config = Trailticket::Configuration.new
+      config.triage = true
+      config.priorities = %w[high normal low]
+      config.priority_matrix = TriageHelpers::COMUH_MATRIX
+      config.default_urgency = 'medium'
+      config.time_zone = 'America/Sao_Paulo'
+      expect(config.validate!).to be(config)
+
+      config.default_urgency = 'asap'
+      expect { config.validate! }.to raise_error(ArgumentError, /default_urgency must be one of/)
+      config.default_urgency = nil
+
+      config.time_zone = 'Mars/Olympus'
+      expect { config.validate! }.to raise_error(ArgumentError, /unknown time_zone/)
+      config.time_zone = -> { 'America/Sao_Paulo' }
+      expect(config.validate!).to be(config)
+
+      config.triage = false
+      expect { config.validate! }.to raise_error(ArgumentError, /needs triage = true/)
+    end
+
+    it 'rejects a matrix with a missing cell or a priority that is not offered' do
+      config = Trailticket::Configuration.new
+      config.triage = true
+      config.priorities = %w[high normal low]
+
+      config.priority_matrix = TriageHelpers::COMUH_MATRIX.merge('low' => { 'high' => 'normal' })
+      expect { config.validate! }.to raise_error(ArgumentError, /\["low"\]\["low"\] .* \(got nil\)/)
+
+      matrix = TriageHelpers::COMUH_MATRIX.deep_dup
+      matrix['high']['high'] = 'urgent'
+      config.priority_matrix = matrix
+      expect { config.validate! }.to raise_error(ArgumentError, /got "urgent"/)
+    end
+
+    it 'rejects an empty or unknown list of priorities' do
+      config = Trailticket::Configuration.new
+      expect(config.priorities).to eq(%w[low normal high urgent])
+
+      config.priorities = []
+      expect { config.validate! }.to raise_error(ArgumentError, /priorities must be some of/)
+
+      config.priorities = %w[high asap]
+      expect { config.validate! }.to raise_error(ArgumentError, /priorities must be some of/)
+
+      config.priorities = %w[high low]
+      expect { config.validate! }.to raise_error(ArgumentError, /must include normal/)
+      config.triage = true
+      expect(config.validate!).to be(config)
+    end
+  end
+
+  describe 'config.priorities' do
+    def offer(*priorities)
+      allow(Trailticket.config).to receive(:priorities).and_return(priorities)
+    end
+
+    it 'lists the offered priorities in the default order' do
+      offer('low', 'high', 'normal')
+
+      expect(described_class.available_priorities).to eq(%w[low normal high])
+    end
+
+    it 'refuses a priority that is not offered, but keeps old tickets that have one' do
+      old = create(:ticket, author: member, priority: 'urgent')
+      offer('low', 'normal', 'high')
+
+      expect(create(:ticket, author: member).update(priority: 'urgent')).to be(false)
+      old.close!(by: member)
+      expect(old.reload).to have_attributes(status: 'closed', priority: 'urgent')
+    end
+  end
+
+  describe 'triage by matrix' do
+    let(:agent) { create(:admin, :agent) }
+
+    before { use_priority_matrix }
+
+    def triage(ticket, impact, by: agent)
+      Trailticket.with_actor(by) { ticket.update!(impact: impact) }
+      ticket.reload
+    end
+
+    it 'computes the priority with the 9 combinations of the matrix' do
+      expected = {
+        %w[high high] => 'high', %w[high medium] => 'high', %w[high low] => 'normal',
+        %w[medium high] => 'high', %w[medium medium] => 'normal', %w[medium low] => 'low',
+        %w[low high] => 'normal', %w[low medium] => 'low', %w[low low] => 'low'
+      }
+
+      expected.each do |(impact, urgency), priority|
+        ticket = create(:ticket, author: member, urgency: urgency)
+        expect(triage(ticket, impact).priority).to eq(priority), "#{impact} x #{urgency}"
+      end
+    end
+
+    it 'records who triaged and when, only the first time' do
+      ticket = create(:ticket, author: member, urgency: 'low')
+
+      triage(ticket, 'medium')
+      expect(ticket).to have_attributes(priority: 'low', triaged_by: agent)
+      triaged_at = ticket.triaged_at
+      expect(triaged_at).to be_present
+
+      triage(ticket, 'high', by: member)
+      expect(ticket).to have_attributes(priority: 'normal', triaged_by: agent,
+                                        triaged_at: triaged_at)
+    end
+
+    it 'uses the default urgency for tickets without one' do
+      ticket = create(:ticket, author: member)
+
+      expect(triage(ticket, 'high').priority).to eq('high')
+    end
+
+    it 'refuses to triage a ticket without urgency when there is no default' do
+      use_priority_matrix(default_urgency: nil)
+      ticket = create(:ticket, author: member)
+
+      expect(ticket.update(impact: 'high')).to be(false)
+      expect(ticket.errors.of_kind?(:impact, :urgency_required)).to be(true)
+      expect(ticket.reload).to have_attributes(priority: nil, impact: nil, triaged_at: nil)
+    end
+
+    it 'refuses a priority set by hand' do
+      ticket = create(:ticket, author: member, urgency: 'high')
+
+      expect(ticket.update(priority: 'low')).to be(false)
+      expect(ticket.errors.of_kind?(:priority, :computed)).to be(true)
+
+      triage(ticket, 'low')
+      expect(ticket.update(priority: 'high')).to be(false)
+      expect(ticket.reload.priority).to eq('normal')
+    end
+
+    it 'records the computed priority in the history' do
+      ticket = create(:ticket, author: member, urgency: 'high')
+
+      triage(ticket, 'medium')
+
+      expect(ticket.events.map { |e| [e.action, e.from, e.to, e.actor] })
+        .to eq([['priority_changed', nil, 'high', agent]])
+    end
+
+    it 'leaves old tickets alone: no recomputing, no triage date' do
+      allow(Trailticket.config).to receive_messages(triage: false, priority_matrix: nil)
+      old = create(:ticket, author: member)
+      use_priority_matrix
+
+      old.update!(assignee: agent)
+      old.update!(status: 'in_progress')
+      old.close!(by: agent)
+      old.archive!
+      old.reopen!
+
+      expect(old.reload).to have_attributes(priority: 'normal', impact: nil, triaged_at: nil)
+    end
+  end
+
+  describe 'on_triaged hook' do
+    let(:agent) { create(:admin, :agent) }
+    let(:calls) { [] }
+
+    after { Trailticket.config.on_triaged = nil }
+
+    it 'runs once, after commit, with who triaged' do
+      use_priority_matrix
+      Trailticket.config.on_triaged = ->(ticket, actor) { calls << [ticket.priority, actor] }
+      ticket = create(:ticket, author: member, urgency: 'high')
+
+      described_class.transaction do
+        Trailticket.with_actor(agent) { ticket.update!(impact: 'high') }
+        expect(calls).to be_empty
+      end
+      ticket.update!(impact: 'low')
+
+      expect(calls).to eq([['high', agent]])
+    end
+
+    it 'accepts a lambda with only the ticket, and runs for a ticket created with a priority' do
+      allow(Trailticket.config).to receive(:triage).and_return(true)
+      Trailticket.config.on_triaged = ->(ticket) { calls << ticket.title }
+
+      create(:ticket, author: member, title: 'Born triaged', priority: 'high')
+
+      expect(calls).to eq(['Born triaged'])
+    end
+
+    it 'runs only once, even when the priority is cleared and set again' do
+      allow(Trailticket.config).to receive(:triage).and_return(true)
+      Trailticket.config.on_triaged = ->(ticket) { calls << ticket.priority }
+      ticket = create(:ticket, author: member)
+
+      ticket.update!(priority: 'high')
+      triaged_at = ticket.reload.triaged_at
+      ticket.update!(priority: nil)
+      ticket.update!(priority: 'low')
+
+      expect(calls).to eq(['high'])
+      expect(ticket.reload.triaged_at).to eq(triaged_at)
+    end
+
+    it 'does not run without triage' do
+      Trailticket.config.on_triaged = ->(ticket) { calls << ticket.title }
+
+      create(:ticket, author: member, priority: 'high').update!(priority: 'low')
+
+      expect(calls).to be_empty
+    end
+
+    it 'does not run for old tickets that already had a priority' do
+      old = create(:ticket, author: member)
+      use_priority_matrix
+      Trailticket.config.on_triaged = ->(ticket) { calls << ticket.title }
+
+      old.update!(assignee: agent)
+      old.close!(by: agent)
+      old.reopen!
+
+      expect(calls).to be_empty
+    end
   end
 
   describe 'urgency' do
