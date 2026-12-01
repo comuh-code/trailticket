@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class Trailticket::TicketSerializer
-  FIELDS = %i[id title body status priority suggested_priority category urgency page_url].freeze
-  PEOPLE = %i[author assignee closed_by].freeze
-  TIMES = %i[closed_at archived_at created_at updated_at].freeze
+  FIELDS = %i[id title body status priority suggested_priority category urgency impact
+              page_url].freeze
+  PEOPLE = %i[author assignee closed_by triaged_by].freeze
+  TIMES = %i[closed_at archived_at triaged_at created_at updated_at].freeze
 
   def initialize(ticket, policy:, screenshot_url: nil, details: false)
     @ticket = ticket

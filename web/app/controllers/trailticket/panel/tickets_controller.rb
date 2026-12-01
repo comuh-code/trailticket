@@ -71,7 +71,8 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
     if @ticket.errors.of_kind?(:priority, :required_for_triage)
       initial = Trailticket::Ticket.initial_status
       label = I18n.t("trailticket.statuses.#{initial}", default: initial.humanize)
-      return I18n.t('trailticket.web.triage.required', status: label)
+      key = Trailticket.config.priority_matrix ? 'required_impact' : 'required'
+      return I18n.t("trailticket.web.triage.#{key}", status: label)
     end
     return @ticket.errors.full_messages.to_sentence unless @ticket.errors.include?(:status)
 

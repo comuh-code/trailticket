@@ -11,7 +11,7 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
     filter = status_filter
     page, per = pagination
     scope = visible_tickets(filter)
-    tickets = scope.includes(:author, :assignee, :closed_by)
+    tickets = scope.includes(:author, :assignee, :closed_by, :triaged_by)
                    .order(updated_at: :desc)
                    .offset((page - 1) * per).limit(per)
 

@@ -28,6 +28,12 @@ module Trailticket
     def with_actor(actor, &)
       Current.set(actor: actor, &)
     end
+
+    def run_hook(hook, *args)
+      return unless hook
+
+      hook.call(*(hook.arity.between?(0, args.size - 1) ? args.first(hook.arity) : args))
+    end
   end
 end
 

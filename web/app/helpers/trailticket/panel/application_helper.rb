@@ -20,6 +20,10 @@ module Trailticket::Panel::ApplicationHelper
     t("trailticket.urgencies.#{urgency}", default: urgency.to_s.humanize)
   end
 
+  def impact_label(impact)
+    t("trailticket.impacts.#{impact}", default: impact.to_s.humanize)
+  end
+
   def priority_label(priority)
     return tt('triage.no_priority') if priority.blank?
 

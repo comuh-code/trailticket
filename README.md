@@ -73,7 +73,11 @@ end
 | `final_statuses` | last of `statuses` | One or more "done" statuses: entering one fills `closed_at`/`closed_by` |
 | `triage` | `false` | Tickets start without priority (the user's pick is a suggestion) and must be prioritized before leaving `initial_status` |
 | `categories` | `nil` (off) | Ticket categories, set when the ticket is opened (`category:`), shown on the ticket page and filterable. Labels: `trailticket.categories.<key>` |
-| `on_ticket_created`, `on_message_created`, `on_status_changed` | `nil` | Hooks, run after commit |
+| `priorities` | all of `low normal high urgent` | Priorities the interface offers and saving accepts, always in that order. Without triage it must include `normal` |
+| `priority_matrix` | `nil` (off) | `{ impact => { urgency => priority } }` with the 9 `low`/`medium`/`high` combinations. Managers set the impact, the priority is computed. Needs `triage` |
+| `default_urgency` | `nil` | Urgency the matrix uses for tickets without one; without it they cannot be triaged |
+| `time_zone` | `nil` | Zone the panel shows times in: `"America/Sao_Paulo"` or `-> { ... }` |
+| `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
 | `max_trail_entries` / `max_fields` / `max_errors` / `max_value_length` | 50 / 100 / 20 / 500 | Limits applied on the server |
@@ -306,6 +310,22 @@ works under a CSP without `unsafe-inline`.
   c.triage         = true
   ```
   Name your statuses in your locale: `pt-BR.trailticket.statuses.em_analise: "Em análise"`.
+  Tickets without a priority come first in the initial column. The first priority records
+  `triaged_at` and `triaged_by` and runs `on_triaged`.
+- **Triage by matrix** (`c.priority_matrix`): instead of picking the priority, managers pick the
+  impact, with the criteria shown next to it, and the priority comes from the impact and the
+  urgency the user gave (`open_ticket(urgency:)`). Setting the priority by hand fails.
+  ```ruby
+  c.triage          = true
+  c.priorities      = %w[high normal low]
+  c.priority_matrix = {
+    "high"   => { "high" => "high",   "medium" => "high",   "low" => "normal" },
+    "medium" => { "high" => "high",   "medium" => "normal", "low" => "low" },
+    "low"    => { "high" => "normal", "medium" => "low",    "low" => "low" }
+  }
+  c.default_urgency = "medium" # for tickets opened without one
+  ```
+  Write your own criteria in `trailticket.web.details.impact_hints.{high,medium,low}`.
 - **Priority and assignee** can be set on the ticket page (assignees come from
   `config.assignees`, or just yourself). Both go to the history, and the ticket page shows who
   set the current assignee. The list has an assignee column and filter (anyone, assigned to me,
@@ -331,8 +351,9 @@ works under a CSP without `unsafe-inline`.
   (`javascript:` and others are shown as text); field values are shown exactly as the
   sanitizer stored them.
 - **Translations**: English and Brazilian Portuguese are included (`trailticket.web.*`,
-  `trailticket.statuses.*`, `trailticket.priorities.*`). Add your own locale file to translate
-  further or to name custom statuses.
+  `trailticket.statuses.*`, `trailticket.priorities.*`, `trailticket.urgencies.*`,
+  `trailticket.impacts.*`). Add your own locale file to translate further or to name custom
+  statuses and categories (`trailticket.categories.*`).
 - **Customizing views**: the panel's templates are HAML (the gem brings and loads `haml`
   itself). Copy any of them from `web/app/views/trailticket/panel/` to the same path in your
   app's `app/views/` to override it, in HAML or ERB (`show.html.erb` works too).

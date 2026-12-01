@@ -321,7 +321,7 @@ RSpec.describe 'Trailticket web interface' do
 
     before { allow(Trailticket.config).to receive(:triage).and_return(true) }
 
-    it 'shows tickets without priority with the suggestion, after the prioritized ones' do
+    it 'shows tickets without priority first, with the suggestion' do
       create(:ticket, title: 'Low one', priority: 'low', author: member)
       create(:ticket, title: 'Urgent one', priority: 'urgent', author: member)
       ticket
@@ -329,7 +329,7 @@ RSpec.describe 'Trailticket web interface' do
       get '/chamados', headers: auth(agent)
 
       titles = column('open').css('.tt-card-title').map(&:text)
-      expect(titles).to eq(['Urgent one', 'Low one', 'Needs triage'])
+      expect(titles).to eq(['Needs triage', 'Urgent one', 'Low one'])
       expect(column('open').at_css('[data-tt-needs-priority]').text)
         .to eq('No priority (suggested: High)')
     end
@@ -394,6 +394,120 @@ RSpec.describe 'Trailticket web interface' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json.dig('errors', 'priority')).to be_present
+    end
+  end
+
+  describe 'triage by matrix' do
+    let(:ticket) do
+      Trailticket.open_ticket(author: member, title: 'Needs triage', body: 'x', urgency: 'high')
+    end
+
+    def update_details(params)
+      patch "/chamados/tickets/#{ticket.id}/details", params: params, headers: auth(agent)
+    end
+
+    before { use_priority_matrix }
+
+    it 'asks for the impact, with the criteria, instead of the priority' do
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+
+      form = page.at_css('[data-tt-details]')
+      expect(form.at_css('select[name="priority"]')).to be_nil
+      expect(form.css('select[name="impact"] option').map(&:text))
+        .to eq(['Choose…', 'High', 'Medium', 'Low'])
+      expect(form.css('[data-tt-impact-hints] dd').map(&:text)).to eq(
+        ['Stops the work or affects many users.',
+         'The work goes on, with a limitation or a workaround.',
+         'A question, adjustment or suggestion, with no immediate impact.']
+      )
+      expect(form.at_css('[data-tt-form-urgency]').text).to eq('High')
+      expect(form.at_css('[data-tt-computed-priority]').text.squish).to eq('No priority')
+      expect(page.at_css('[data-tt-triage-hint]').text.squish)
+        .to eq('Set the impact to move it out of Open.')
+    end
+
+    it 'computes the priority from the impact and shows who triaged' do
+      update_details(impact: 'medium', assignee: "Admin:#{agent.id}")
+      expect(response).to redirect_to("/chamados/tickets/#{ticket.id}")
+      expect(ticket.reload).to have_attributes(impact: 'medium', priority: 'high',
+                                               triaged_by: agent, assignee: agent)
+
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      expect(page.at_css('[data-tt-impact]').text).to eq('Medium')
+      expect(page.at_css('[data-tt-triaged-by]').text.squish).to start_with('Sergio ·')
+      expect(page.at_css('[data-tt-computed-priority]').text.squish).to eq('High')
+      expect(page.at_css('select[name="impact"] option[selected]')['value']).to eq('medium')
+    end
+
+    it 'ignores a priority sent by hand and keeps the impact when it comes blank' do
+      update_details(impact: 'low')
+      update_details(priority: 'low', impact: '')
+
+      expect(ticket.reload).to have_attributes(impact: 'low', priority: 'normal')
+    end
+
+    it 'asks for the impact before leaving the initial status' do
+      patch_status(ticket, 'in_progress')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json['error']).to eq('Set the impact before moving it out of Open.')
+    end
+
+    it 'explains why a ticket without urgency cannot be triaged without a default' do
+      use_priority_matrix(default_urgency: nil)
+      old = create(:ticket, title: 'Old one', author: member)
+
+      patch "/chamados/tickets/#{old.id}/details", params: { impact: 'high' }, headers: auth(agent)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('[data-tt-error]').text)
+        .to eq('This ticket has no urgency, so its priority cannot be computed.')
+      expect(old.reload.impact).to be_nil
+    end
+
+    it 'offers only the configured priorities, in order, in the filters' do
+      get '/chamados/list', headers: auth(agent)
+
+      expect(page.css('select[name="priority"] option').pluck('value'))
+        .to eq(['', 'none', 'low', 'normal', 'high'])
+    end
+  end
+
+  describe 'config.priorities without the matrix' do
+    let(:ticket) { create(:ticket, author: member) }
+
+    before { allow(Trailticket.config).to receive(:priorities).and_return(%w[normal high]) }
+
+    it 'restricts the priority select and refuses the others' do
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      expect(page.css('[data-tt-details] select[name="priority"] option').pluck('value'))
+        .to eq(%w[high normal])
+
+      patch "/chamados/tickets/#{ticket.id}/details", params: { priority: 'urgent' },
+                                                      headers: auth(agent)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(ticket.reload.priority).to eq('normal')
+    end
+  end
+
+  describe 'config.time_zone' do
+    let(:ticket) do
+      create(:ticket, author: member, created_at: Time.utc(2026, 12, 1, 12, 0))
+    end
+
+    def opened_at
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      page.at_css('.tt-ticket-head time').text
+    end
+
+    it 'shows times in the configured zone, given as a name or a callable' do
+      expect(opened_at).to eq('2026-12-01 12:00')
+
+      allow(Trailticket.config).to receive(:time_zone).and_return('America/Sao_Paulo')
+      expect(opened_at).to eq('2026-12-01 09:00')
+
+      allow(Trailticket.config).to receive(:time_zone).and_return(-> { 'Asia/Tokyo' })
+      expect(opened_at).to eq('2026-12-01 21:00')
     end
   end
 

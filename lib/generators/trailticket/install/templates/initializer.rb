@@ -29,6 +29,12 @@ Trailticket.configure do |c|
   # c.board_closed_days = 7   # final columns show tickets closed in the last N days
   # c.triage            = true # tickets wait in initial_status until someone sets a priority
   # c.categories        = %w[incident service_request] # labels: trailticket.categories.<key>
+  # c.priorities        = %w[high normal low] # offered priorities, always in the default order
+  # Triage by matrix: managers set the impact, the priority comes from impact x urgency.
+  # c.priority_matrix   = { "high" => { "high" => "high", "medium" => "high", "low" => "normal" },
+  #                         "medium" => { "high" => "high", "medium" => "normal", "low" => "low" },
+  #                         "low" => { "high" => "normal", "medium" => "low", "low" => "low" } }
+  # c.default_urgency   = "medium" # for tickets opened without an urgency
 
   # Web interface (mount Trailticket::Web). Denies everyone until configured.
   # c.authorize     = ->(request) { request.env["warden"]&.user&.admin? }
@@ -39,11 +45,13 @@ Trailticket.configure do |c|
   # c.web_theme = "auto"                         # "auto", "light" or "dark"
   # c.web_stylesheet = "/trailticket-theme.css"  # overrides --tt-* tokens
   # c.web_design_system = true                   # /design-system page, for developing the look
+  # c.time_zone = "America/Sao_Paulo"            # or -> { ... }; zone of the panel's times
 
   # Hooks, run after commit.
   # c.on_ticket_created  = ->(ticket) { }
   # c.on_message_created = ->(message) { }
   # c.on_status_changed  = ->(ticket, from, to, actor) { }
+  # c.on_triaged         = ->(ticket, actor) { }  # once, on the first priority (triage on)
 
   # Context capture. Rails' filter_parameters are always applied too.
   # c.sensitive_fields += %w[birth_date]

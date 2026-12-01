@@ -59,7 +59,8 @@ class Trailticket::OpenTicket
 
   def assign_priority(ticket)
     if Trailticket.config.triage
-      ticket.suggested_priority = @priority.to_s.presence_in(Trailticket::Ticket::PRIORITIES)
+      ticket.suggested_priority =
+        @priority.to_s.presence_in(Trailticket::Ticket.available_priorities)
     elsif @priority.present?
       ticket.priority = @priority
     end

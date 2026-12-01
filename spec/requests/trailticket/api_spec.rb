@@ -165,5 +165,31 @@ RSpec.describe 'Trailticket API' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(ticket.reload.assignee).to be_nil
     end
+
+    context 'with triage by matrix' do
+      let(:ticket) do
+        Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', urgency: 'high')
+      end
+
+      before { use_priority_matrix }
+
+      it 'refuses a priority set by hand' do
+        patch ticket_path, as: :json, headers: auth(agent), params: { ticket: { priority: 'low' } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json.dig('errors', 'priority')).to be_present
+        expect(ticket.reload.priority).to be_nil
+      end
+
+      it 'shows the impact and who triaged, and when' do
+        Trailticket.with_actor(agent) { ticket.update!(impact: 'low') }
+
+        get ticket_path, headers: auth(agent)
+
+        expect(json).to include('impact' => 'low', 'urgency' => 'high', 'priority' => 'normal')
+        expect(json['triaged_by']).to eq('id' => agent.id, 'name' => 'Sergio')
+        expect(json['triaged_at']).to eq(ticket.reload.triaged_at.iso8601)
+      end
+    end
   end
 end

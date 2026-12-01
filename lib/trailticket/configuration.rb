@@ -6,6 +6,7 @@ class Trailticket::Configuration
   include Trailticket::ConfigurationValidation
 
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
+  PRIORITIES = %w[low normal high urgent].freeze
   LEVELS = %w[low medium high].freeze
 
   # --- Who is the user ---------------------------------------------------
@@ -53,6 +54,10 @@ class Trailticket::Configuration
   # Lambdas with only (ticket, from, to) keep working.
   attr_accessor :on_status_changed
 
+  # ->(ticket, actor) {}; runs once, when a ticket gets its first priority with
+  # triage on. actor is who triaged it (may be nil). Lambdas with only (ticket) work.
+  attr_accessor :on_triaged
+
   # --- Tickets ---------------------------------------------------------------
 
   # Ordered statuses, also the board columns.
@@ -80,6 +85,20 @@ class Trailticket::Configuration
   # board and the list. Labels come from trailticket.categories.<key>. Default: nil (off).
   attr_reader :categories
 
+  # Priorities offered by the interface and accepted on save, e.g. %w[high normal low].
+  # Always shown in Ticket::PRIORITIES order. Default: all of Ticket::PRIORITIES.
+  attr_reader :priorities
+
+  # Triage by matrix: { impact => { urgency => priority } } with the 9 combinations of
+  # low/medium/high. Managers set the impact, the urgency comes from the user
+  # (open_ticket(urgency:)) and the priority is computed, never set by hand.
+  # Needs triage = true. Default: nil (off).
+  attr_accessor :priority_matrix
+
+  # Urgency used by the matrix for tickets without one (e.g. opened before urgency
+  # existed). Without it, triaging those tickets fails. Default: nil.
+  attr_accessor :default_urgency
+
   # --- Web interface (Trailticket::Web) --------------------------------------
   # Independent from can_open/can_manage, which only apply to the JSON API.
 
@@ -106,6 +125,10 @@ class Trailticket::Configuration
   # Design system page (/design-system) and its link in the footer: a reference for
   # whoever develops the panel's look, not for the people handling tickets. Default: off.
   attr_accessor :web_design_system
+
+  # Time zone the panel shows times in, e.g. "America/Sao_Paulo", or a callable
+  # returning one (-> { Admin::TIME_ZONE }). Default: nil (Time.zone as it is).
+  attr_accessor :time_zone
 
   # --- Context capture -----------------------------------------------------
 
@@ -149,6 +172,10 @@ class Trailticket::Configuration
     @categories = list.nil? ? nil : Array(list).map(&:to_s).uniq.freeze
   end
 
+  def priorities=(list)
+    @priorities = Array(list).map(&:to_s).uniq.freeze
+  end
+
   def user_klass
     user_class.to_s.constantize
   end
@@ -168,6 +195,7 @@ class Trailticket::Configuration
     @statuses = DEFAULT_STATUSES
     @board_closed_days = 7
     @triage = false
+    @priorities = PRIORITIES
   end
 
   def web_defaults
