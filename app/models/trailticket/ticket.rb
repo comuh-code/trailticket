@@ -27,6 +27,8 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   validates :body, presence: true
   validates :status, inclusion: { in: ->(_ticket) { Trailticket.config.statuses } }
   validates :suggested_priority, inclusion: { in: PRIORITIES }, allow_nil: true
+  validates :category, inclusion: { in: ->(_ticket) { Array(Trailticket.config.categories) } },
+                       allow_nil: true
   validate :prioritized_before_leaving_triage
 
   scope :active, -> { where.not(status: final_statuses) }

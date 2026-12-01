@@ -12,6 +12,10 @@ module Trailticket::Panel::ApplicationHelper
     t("trailticket.statuses.#{status}", default: status.to_s.humanize)
   end
 
+  def category_label(category)
+    t("trailticket.categories.#{category}", default: category.to_s.humanize)
+  end
+
   def priority_label(priority)
     return tt('triage.no_priority') if priority.blank?
 

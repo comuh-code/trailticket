@@ -16,19 +16,24 @@ class Trailticket::Panel::TicketFilter
       priority: params.fetch(:priority, nil).presence_in(PRIORITIES),
       assignee: params.fetch(:assignee, nil).presence_in(ASSIGNEES + assignee_keys),
       archived: params.fetch(:archived, nil).presence_in(ARCHIVED)
-    }
+    }.merge(category_filter(params))
   end
 
   def scope
     scope = archive_scope
     scope = search(scope) if to_h[:q].present?
-    scope = scope.where(status: to_h[:status]) if to_h[:status]
+    scope = scope.where(to_h.slice(:status, :category).compact)
     priority = to_h[:priority]
     scope = scope.where(priority: priority == 'none' ? nil : priority) if priority
     to_h[:assignee] ? assignee_scope(scope) : scope
   end
 
   private
+
+  def category_filter(params)
+    categories = Trailticket.config.categories
+    categories ? { category: params.fetch(:category, nil).presence_in(categories) } : {}
+  end
 
   def search(scope)
     pattern = "%#{Trailticket::Ticket.sanitize_sql_like(to_h[:q])}%"

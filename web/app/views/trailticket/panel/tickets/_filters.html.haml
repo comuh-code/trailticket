@@ -11,6 +11,13 @@
         %option{value: ''}= tt('any_status')
         - Trailticket.config.statuses.each do |status|
           %option{value: status, selected: @filters[:status] == status}= status_label(status)
+  - if (categories = Trailticket.config.categories)
+    %label.tt-field
+      %span= tt('fields.category')
+      %select{name: 'category'}
+        %option{value: ''}= tt('any_category')
+        - categories.each do |category|
+          %option{value: category, selected: @filters[:category] == category}= category_label(category)
   %label.tt-field
     %span= tt('fields.priority')
     %select{name: 'priority'}

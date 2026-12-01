@@ -168,6 +168,62 @@ RSpec.describe 'Trailticket web interface' do
     end
   end
 
+  describe 'categories' do
+    let(:incident) { Trailticket::Ticket.find_by!(category: 'incident') }
+
+    before do
+      allow(Trailticket.config).to receive(:categories).and_return(%w[incident service_request])
+      create(:ticket, title: 'Checkout fails', category: 'incident', author: member)
+      create(:ticket, title: 'How do I export?', category: 'service_request', author: member)
+      create(:ticket, title: 'Old one', author: member)
+    end
+
+    it 'offers the category filter on the board and the list' do
+      get '/chamados', headers: auth(agent)
+      expect(page.css('[data-tt-filters] select[name="category"] option').map(&:text))
+        .to eq(['Any category', 'Incident', 'Service request'])
+
+      get '/chamados/list', headers: auth(agent)
+      expect(page.at_css('[data-tt-filters] select[name="category"]')).to be_present
+    end
+
+    it 'filters the board and the list by category' do
+      get '/chamados', params: { category: 'incident' }, headers: auth(agent)
+      expect(page.css('[data-tt-card] .tt-card-title').map(&:text)).to eq(['Checkout fails'])
+      expect(page.at_css('select[name="category"] option[selected]')['value']).to eq('incident')
+
+      get '/chamados/list', params: { category: 'service_request' }, headers: auth(agent)
+      expect(page.css('[data-tt-row] [data-tt-title]').map(&:text)).to eq(['How do I export?'])
+    end
+
+    it 'ignores an unknown category' do
+      get '/chamados/list', params: { category: 'nope' }, headers: auth(agent)
+
+      expect(page.css('[data-tt-row]').size).to eq(3)
+    end
+
+    it 'shows the category on the ticket page, using the app labels' do
+      I18n.backend.store_translations(:en, trailticket: { categories: { incident: 'Incidente' } })
+
+      get "/chamados/tickets/#{incident.id}", headers: auth(agent)
+
+      expect(page.at_css('[data-tt-category]').text).to eq('Incidente')
+    ensure
+      I18n.reload!
+    end
+
+    it 'shows nothing while categories are off' do
+      allow(Trailticket.config).to receive(:categories).and_return(nil)
+
+      get "/chamados/tickets/#{incident.id}", headers: auth(agent)
+      expect(page.at_css('[data-tt-category]')).to be_nil
+
+      get '/chamados/list', params: { category: 'incident' }, headers: auth(agent)
+      expect(page.at_css('select[name="category"]')).to be_nil
+      expect(page.css('[data-tt-row]').size).to eq(3)
+    end
+  end
+
   describe 'board window and archiving' do
     let(:recent) { create(:ticket, title: 'Closed today', author: member) }
     let(:old) { create(:ticket, title: 'Closed long ago', author: member) }

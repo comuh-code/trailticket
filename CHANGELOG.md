@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `config.categories`: a list of ticket categories, e.g. `%w[incident service_request]`. The
+  category is set when the ticket is opened (`Trailticket.open_ticket(category:)` or `category`
+  in `POST /tickets`), shows on the ticket page and filters the board and the list. Labels come
+  from `trailticket.categories.<key>`. Off by default (`nil`)
+
+### Upgrading
+- New migration: `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+
 ## [0.6.6] - 2026-11-18
 
 ### Changed

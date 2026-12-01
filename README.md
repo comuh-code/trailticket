@@ -72,6 +72,7 @@ end
 | `initial_status` | first of `statuses` | Status of new tickets |
 | `final_statuses` | last of `statuses` | One or more "done" statuses: entering one fills `closed_at`/`closed_by` |
 | `triage` | `false` | Tickets start without priority (the user's pick is a suggestion) and must be prioritized before leaving `initial_status` |
+| `categories` | `nil` (off) | Ticket categories, set when the ticket is opened (`category:`), shown on the ticket page and filterable. Labels: `trailticket.categories.<key>` |
 | `on_ticket_created`, `on_message_created`, `on_status_changed` | `nil` | Hooks, run after commit |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
@@ -174,7 +175,7 @@ All responses are JSON. Errors: `403 {"error":"forbidden"}`, `404 {"error":"not_
 | --- | --- | --- |
 | GET | `/me` | Current user, permissions, statuses, priorities, assignees (managers) |
 | GET | `/tickets?status=active\|all\|open\|...&page=&per=` | List (`active` by default, max 100 per page) |
-| POST | `/tickets` | `{ ticket: { title, body, priority, context, screenshot } }` — screenshot as data URL or multipart file |
+| POST | `/tickets` | `{ ticket: { title, body, priority, category, context, screenshot } }` — screenshot as data URL or multipart file |
 | GET | `/tickets/:id` | Ticket with context and messages |
 | PATCH | `/tickets/:id` | `{ ticket: { status, priority, assignee_id } }` — managers |
 | POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers |
@@ -192,7 +193,8 @@ ticket = Trailticket.open_ticket(
   screenshot: params[:screenshot],          # data URL or uploaded file, optional
   subject: current_account,                 # optional polymorphic link
   page_url: request.referer,                # optional, cleaned; overrides context.page.url
-  metadata: { myapp: { plan: "pro" } }      # optional, stored as-is in context
+  metadata: { myapp: { plan: "pro" } },     # optional, stored as-is in context
+  category: "incident"                      # optional, one of config.categories
 )
 ticket.persisted? # => true / false with ticket.errors
 
