@@ -33,8 +33,8 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def update
-    attrs = params.require(:ticket).permit(:status, :priority, :assignee_id)
-    @ticket.assign_attributes(attrs.slice(:status, :priority))
+    attrs = params.require(:ticket).permit(:status, :priority, :assignee_id, :closing_message)
+    @ticket.assign_attributes(attrs.slice(:status, :priority, :closing_message))
     if attrs.key?(:assignee_id)
       @ticket.assignee = find_assignee(attrs[:assignee_id])
       return render_errors(assignee_id: ['is not allowed']) if @invalid_assignee
@@ -45,8 +45,11 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def close
-    @ticket.close!(by: ticket_user)
+    message = params[:message]
+    @ticket.close!(by: ticket_user, message: (message if message.is_a?(String)))
     render json: serialize(@ticket, details: true)
+  rescue ActiveRecord::RecordInvalid
+    render_errors(@ticket.errors.to_hash)
   end
 
   def reopen

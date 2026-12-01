@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.0] - 2026-12-07
 
 ### Added
 - `config.categories`: a list of ticket categories, e.g. `%w[incident service_request]`. The
@@ -23,8 +23,17 @@
   `%w[high normal low]`. Always shown in the default order. Without triage it must include
   `normal`, the default priority
 - `config.time_zone`: the zone the panel shows times in, as a name or a callable
+- Closing answer: `config.require_closing_message = true` makes entering a final status need an
+  answer (`ticket.closing_message = "..."`, `close!(by:, message:)`, the `message` param of
+  `POST /tickets/:id/close` or `closing_message` in `PATCH /tickets/:id`). It is saved as a
+  public message with `closing: true`, in the same transaction as the status, and
+  `on_message_created` runs for it. On the ticket page each final status button opens a field for
+  the answer; dragging a card to a final column is refused with a message. Off by default, and
+  then the answer is optional
 
 ### Changed
+- `POST /tickets/:id/close` returns `422` with `errors` when the ticket cannot be closed, instead
+  of an error page
 - With triage on, tickets without a priority come first in the initial column of the board (they
   came last, and a column only shows 50 cards)
 

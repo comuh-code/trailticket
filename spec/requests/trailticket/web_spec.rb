@@ -721,6 +721,58 @@ RSpec.describe 'Trailticket web interface' do
     end
   end
 
+  describe 'closing answer' do
+    let(:ticket) { create(:ticket, author: member) }
+
+    before { allow(Trailticket.config).to receive(:require_closing_message).and_return(true) }
+
+    def close(closing_message)
+      patch "/chamados/tickets/#{ticket.id}/status",
+            params: { status: 'closed', closing_message: closing_message }, headers: auth(agent)
+    end
+
+    it 'asks for the answer in the final status button' do
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+
+      closing = page.at_css('[data-tt-status-actions] details[data-tt-closing="closed"]')
+      expect(closing.at_css('summary').text).to eq('Closed')
+      expect(closing.at_css('form')['action']).to eq("/chamados/tickets/#{ticket.id}/status")
+      expect(closing.at_css('input[name="status"]')['value']).to eq('closed')
+      expect(closing.at_css('textarea[name="closing_message"][required]')).to be_present
+      expect(page.css('[data-tt-status-actions] > form input[name="status"]').pluck('value'))
+        .to eq(%w[in_progress waiting])
+    end
+
+    it 'refuses to close from the button without the answer' do
+      close('')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('[data-tt-error]').text)
+        .to eq('Status not changed: Write the closing answer: how the ticket was solved.')
+      expect(ticket.reload).to be_status_open
+    end
+
+    it 'refuses to close by dragging on the board' do
+      patch_status(ticket, 'closed')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json['error']).to eq('Open the ticket to write the closing answer.')
+      expect(ticket.reload).to be_status_open
+    end
+
+    it 'closes with the answer and shows it in the history' do
+      close('Fixed the import')
+      expect(response).to redirect_to("/chamados/tickets/#{ticket.id}")
+      expect(ticket.reload).to have_attributes(status: 'closed', closed_by: agent)
+
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      answer = page.at_css('[data-tt-history] [data-tt-entry="message"]')
+      expect(answer.at_css('[data-tt-closing-badge]').text).to eq('Closing answer')
+      expect(answer.at_css('.tt-body').text).to eq('Fixed the import')
+      expect(page.at_css('[data-tt-closing]')).to be_nil
+    end
+  end
+
   describe 'PATCH /chamados/tickets/:id/status' do
     let(:ticket) { create(:ticket, author: member) }
 

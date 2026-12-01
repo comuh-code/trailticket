@@ -166,6 +166,34 @@ RSpec.describe 'Trailticket API' do
       expect(ticket.reload.assignee).to be_nil
     end
 
+    context 'when a closing answer is required' do
+      before { allow(Trailticket.config).to receive(:require_closing_message).and_return(true) }
+
+      it 'refuses to close without it' do
+        post "#{ticket_path}/close", headers: auth(agent)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json.dig('errors', 'closing_message')).to be_present
+
+        patch ticket_path, as: :json, headers: auth(agent), params: { ticket: { status: 'closed' } }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(ticket.reload).to be_status_open
+      end
+
+      it 'closes with it, from close and from update' do
+        post "#{ticket_path}/close", as: :json, headers: auth(agent), params: { message: 'Fixed' }
+        expect(response).to have_http_status(:ok)
+        expect(json['status']).to eq('closed')
+        expect(json['messages'].map { |m| m.slice('body', 'closing', 'internal') })
+          .to eq([{ 'body' => 'Fixed', 'closing' => true, 'internal' => false }])
+
+        post "#{ticket_path}/reopen", headers: auth(agent)
+        patch ticket_path, as: :json, headers: auth(agent),
+                           params: { ticket: { status: 'closed', closing_message: 'Again' } }
+        expect(response).to have_http_status(:ok)
+        expect(json['messages'].pluck('body')).to eq(%w[Fixed Again])
+      end
+    end
+
     context 'with triage by matrix' do
       let(:ticket) do
         Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', urgency: 'high')

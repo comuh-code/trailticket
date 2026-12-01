@@ -84,6 +84,7 @@ pt-BR:
         internal: Nota interna
       timeline:
         someone: Alguém
+        closing: Resposta de fechamento
         created_html: "<strong>%{actor}</strong> abriu o chamado"
         status_changed_html: "<strong>%{actor}</strong> moveu de %{from} para %{to}"
         closed_html: "<strong>%{actor}</strong> fechou o chamado (%{from} → %{to})"
@@ -122,6 +123,12 @@ pt-BR:
         only: Só arquivados
         all: Todos
         not_final: Só chamados em um status final podem ser arquivados.
+      closing:
+        label: Como foi resolvido?
+        placeholder: A resposta que quem abriu o chamado vai receber…
+        submit: Enviar e fechar
+        required: "Escreva a resposta de fechamento: como o chamado foi resolvido."
+        drag_blocked: Abra o chamado para escrever a resposta de fechamento.
       reply:
         title: Responder
         body: Mensagem

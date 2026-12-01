@@ -77,6 +77,7 @@ end
 | `priority_matrix` | `nil` (off) | `{ impact => { urgency => priority } }` with the 9 `low`/`medium`/`high` combinations. Managers set the impact, the priority is computed. Needs `triage` |
 | `default_urgency` | `nil` | Urgency the matrix uses for tickets without one; without it they cannot be triaged |
 | `time_zone` | `nil` | Zone the panel shows times in: `"America/Sao_Paulo"` or `-> { ... }` |
+| `require_closing_message` | `false` | Entering a final status needs a closing answer, saved as a public message with `closing: true` |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
@@ -181,8 +182,8 @@ All responses are JSON. Errors: `403 {"error":"forbidden"}`, `404 {"error":"not_
 | GET | `/tickets?status=active\|all\|open\|...&page=&per=` | List (`active` by default, max 100 per page) |
 | POST | `/tickets` | `{ ticket: { title, body, priority, category, urgency, context, screenshot } }` — screenshot as data URL or multipart file |
 | GET | `/tickets/:id` | Ticket with context and messages |
-| PATCH | `/tickets/:id` | `{ ticket: { status, priority, assignee_id } }` — managers |
-| POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers |
+| PATCH | `/tickets/:id` | `{ ticket: { status, priority, assignee_id, closing_message } }` — managers |
+| POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers. `close` takes `{ message }`, the closing answer |
 | POST | `/tickets/:id/messages` | `{ message: { body, internal } }` |
 | GET | `/tickets/:id/screenshot` | The image, with the same permissions as the ticket |
 
@@ -347,6 +348,13 @@ works under a CSP without `unsafe-inline`.
 - **Replies and internal notes** are written by `current_actor` (required; without it the form
   shows an error). Internal notes are never shown to the ticket's author through the API.
   `on_message_created` runs for both.
+- **Closing answer** (`c.require_closing_message = true`): the final status buttons open a field
+  for how the ticket was solved, and closing without it is refused, from the board too. The
+  answer is a public message with `closing: true`, shown in the history with a badge, and
+  `on_message_created` runs for it after commit, with the ticket already closed:
+  ```ruby
+  c.on_message_created = ->(message) { ClosedMailer.answer(message).deliver_later if message.closing? }
+  ```
 - **Safety**: all text is escaped; URLs only become links when they are `http`/`https`
   (`javascript:` and others are shown as text); field values are shown exactly as the
   sanitizer stored them.
@@ -426,7 +434,8 @@ bump its tag. To release:
 3. In each app: update the tag, `bundle update trailticket`, then
    `bin/rails trailticket:install:migrations && bin/rails db:migrate` if there are new migrations
    (0.3.0 adds `trailticket_events`, for the ticket history; 0.4.0 adds `archived_at`;
-   0.5.0 makes `priority` nullable and adds `suggested_priority`).
+   0.5.0 makes `priority` nullable and adds `suggested_priority`; 0.7.0 adds `category`,
+   `urgency`, `impact`, `triaged_at` and `triaged_by` to tickets and `closing` to messages).
    **Don't skip `install:migrations`**: updating the gem does not copy its migrations, so the app
    does not even see them as pending — and the board, the list and ticket updates fail until
    they run. Commit the copied migrations with the tag bump.

@@ -4,6 +4,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   include Archiving
   include History
   include Triage
+  include Closing
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES
   PRIORITIES = Trailticket::Configuration::PRIORITIES
@@ -83,7 +84,8 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
     self.class.screenshots? && screenshot.attached?
   end
 
-  def close!(by:)
+  def close!(by:, message: nil)
+    self.closing_message = message if message
     update!(status: self.class.final_status, closed_by: by)
   end
 
