@@ -120,6 +120,50 @@ RSpec.describe Trailticket::Ticket do
       config.final_statuses = %w[open]
       expect { config.validate! }.to raise_error(ArgumentError, /initial_status cannot be final/)
     end
+
+    it 'turns categories off with nil and rejects an empty list' do
+      config = Trailticket::Configuration.new
+      expect(config.categories).to be_nil
+
+      config.categories = %i[incident service_request incident]
+      expect(config.categories).to eq(%w[incident service_request])
+      expect(config.validate!).to be(config)
+
+      config.categories = []
+      expect { config.validate! }.to raise_error(ArgumentError, /categories cannot be empty/)
+    end
+  end
+
+  describe 'categories' do
+    it 'refuses any category while they are off' do
+      expect(build(:ticket, author: member)).to be_valid
+      expect(build(:ticket, author: member, category: 'incident')).not_to be_valid
+    end
+
+    context 'when they are on' do
+      before do
+        allow(Trailticket.config).to receive(:categories).and_return(%w[incident service_request])
+      end
+
+      it 'accepts a known category or none, and refuses an unknown one' do
+        expect(build(:ticket, author: member, category: 'incident')).to be_valid
+        expect(build(:ticket, author: member)).to be_valid
+
+        ticket = build(:ticket, author: member, category: 'other')
+        expect(ticket).not_to be_valid
+        expect(ticket.errors).to include(:category)
+      end
+
+      it 'stores the category given to open_ticket, and a blank one as none' do
+        ticket = Trailticket.open_ticket(author: member, title: 'Bug', body: 'x',
+                                         category: 'service_request')
+        expect(ticket.reload.category).to eq('service_request')
+
+        blank = Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', category: '')
+        expect(blank).to be_persisted
+        expect(blank.category).to be_nil
+      end
+    end
   end
 
   describe 'archiving' do

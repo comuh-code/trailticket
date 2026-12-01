@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
+require 'trailticket/configuration_validation'
+
 class Trailticket::Configuration
+  include Trailticket::ConfigurationValidation
+
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
 
   # --- Who is the user ---------------------------------------------------
@@ -70,6 +74,11 @@ class Trailticket::Configuration
   # (older ones stay in the list and search). nil shows them all.
   attr_accessor :board_closed_days
 
+  # Ticket categories, e.g. %w[incident service_request]: set when the ticket is
+  # opened (open_ticket(category:)), shown on the ticket page and filterable on the
+  # board and the list. Labels come from trailticket.categories.<key>. Default: nil (off).
+  attr_reader :categories
+
   # --- Web interface (Trailticket::Web) --------------------------------------
   # Independent from can_open/can_manage, which only apply to the JSON API.
 
@@ -135,19 +144,8 @@ class Trailticket::Configuration
     Array(@final_statuses || statuses.last).map(&:to_s)
   end
 
-  # Run after the app boots, so a typo fails early instead of on the first ticket.
-  def validate!
-    unknown = ([initial_status] + final_statuses) - statuses
-    if unknown.any?
-      raise ArgumentError,
-            "Trailticket: unknown status #{unknown.join(', ')} (statuses: #{statuses.join(', ')})"
-    end
-    if final_statuses.include?(initial_status)
-      raise ArgumentError, 'Trailticket: initial_status cannot be final'
-    end
-    raise ArgumentError, 'Trailticket: final_statuses cannot be empty' if final_statuses.empty?
-
-    self
+  def categories=(list)
+    @categories = list.nil? ? nil : Array(list).map(&:to_s).uniq.freeze
   end
 
   def user_klass

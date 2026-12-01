@@ -30,6 +30,7 @@ en:
       search_placeholder: Search by title
       any_status: Any status
       any_priority: Any priority
+      any_category: Any category
       any_assignee: Anyone
       my_tickets: Assigned to me
       no_assignee: Unassigned
@@ -52,6 +53,7 @@ en:
         priority: Priority
         author: Author
         subject: Subject
+        category: Category
         assignee: Assignee
         page_url: Page
         created_at: Opened

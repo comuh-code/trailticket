@@ -54,6 +54,20 @@ RSpec.describe 'Trailticket API' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json.dig('errors', 'title')).to be_present
     end
+
+    it 'opens a ticket with a category when categories are on' do
+      allow(Trailticket.config).to receive(:categories).and_return(%w[incident service_request])
+
+      ticket = { title: 'Bug', body: 'x', category: 'incident' }
+      post '/trailticket/tickets', as: :json, headers: auth(member), params: { ticket: ticket }
+      expect(response).to have_http_status(:created)
+      expect(json['category']).to eq('incident')
+
+      ticket[:category] = 'other'
+      post '/trailticket/tickets', as: :json, headers: auth(member), params: { ticket: ticket }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json.dig('errors', 'category')).to be_present
+    end
   end
 
   describe 'GET /trailticket/tickets' do

@@ -30,6 +30,7 @@ pt-BR:
       search_placeholder: Buscar pelo título
       any_status: Qualquer status
       any_priority: Qualquer prioridade
+      any_category: Qualquer classificação
       any_assignee: Qualquer responsável
       my_tickets: Meus chamados
       no_assignee: Sem responsável
@@ -52,6 +53,7 @@ pt-BR:
         priority: Prioridade
         author: Autor
         subject: Assunto
+        category: Classificação
         assignee: Responsável
         page_url: Página
         created_at: Aberto em
