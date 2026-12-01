@@ -10,6 +10,10 @@ pt-BR:
       normal: Normal
       high: Alta
       urgent: Urgente
+    urgencies:
+      low: Baixa
+      medium: Média
+      high: Alta
     web:
       title: Chamados
       board: Quadro
@@ -54,6 +58,7 @@ pt-BR:
         author: Autor
         subject: Assunto
         category: Classificação
+        urgency: Urgência
         assignee: Responsável
         page_url: Página
         created_at: Aberto em

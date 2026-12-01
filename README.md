@@ -175,7 +175,7 @@ All responses are JSON. Errors: `403 {"error":"forbidden"}`, `404 {"error":"not_
 | --- | --- | --- |
 | GET | `/me` | Current user, permissions, statuses, priorities, assignees (managers) |
 | GET | `/tickets?status=active\|all\|open\|...&page=&per=` | List (`active` by default, max 100 per page) |
-| POST | `/tickets` | `{ ticket: { title, body, priority, category, context, screenshot } }` — screenshot as data URL or multipart file |
+| POST | `/tickets` | `{ ticket: { title, body, priority, category, urgency, context, screenshot } }` — screenshot as data URL or multipart file |
 | GET | `/tickets/:id` | Ticket with context and messages |
 | PATCH | `/tickets/:id` | `{ ticket: { status, priority, assignee_id } }` — managers |
 | POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers |
@@ -194,7 +194,8 @@ ticket = Trailticket.open_ticket(
   subject: current_account,                 # optional polymorphic link
   page_url: request.referer,                # optional, cleaned; overrides context.page.url
   metadata: { myapp: { plan: "pro" } },     # optional, stored as-is in context
-  category: "incident"                      # optional, one of config.categories
+  category: "incident",                     # optional, one of config.categories
+  urgency: "high"                           # optional: low, medium or high
 )
 ticket.persisted? # => true / false with ticket.errors
 

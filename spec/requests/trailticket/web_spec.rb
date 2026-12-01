@@ -582,6 +582,15 @@ RSpec.describe 'Trailticket web interface' do
       expect(buttons.first.at_css('input[name="_method"]')['value']).to eq('patch')
     end
 
+    it 'shows the urgency the user gave, only when there is one' do
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      expect(page.at_css('[data-tt-urgency]')).to be_nil
+
+      ticket.update!(urgency: 'medium')
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      expect(page.at_css('[data-tt-urgency]').text).to eq('Medium')
+    end
+
     it "renders the app's own context partial when configured" do
       allow(Trailticket.config).to receive(:context_partial).and_return('dummy/ticket_context')
 

@@ -6,6 +6,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES
   PRIORITIES = %w[low normal high urgent].freeze
+  LEVELS = Trailticket::Configuration::LEVELS
 
   belongs_to :author, polymorphic: true
   belongs_to :assignee, polymorphic: true, optional: true
@@ -29,6 +30,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   validates :suggested_priority, inclusion: { in: PRIORITIES }, allow_nil: true
   validates :category, inclusion: { in: ->(_ticket) { Array(Trailticket.config.categories) } },
                        allow_nil: true
+  validates :urgency, inclusion: { in: LEVELS }, allow_nil: true
   validate :prioritized_before_leaving_triage
 
   scope :active, -> { where.not(status: final_statuses) }

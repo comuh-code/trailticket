@@ -7,9 +7,12 @@
   category is set when the ticket is opened (`Trailticket.open_ticket(category:)` or `category`
   in `POST /tickets`), shows on the ticket page and filters the board and the list. Labels come
   from `trailticket.categories.<key>`. Off by default (`nil`)
+- `urgency` (`low`, `medium` or `high`): how urgent the problem is for whoever opens the ticket,
+  given to `Trailticket.open_ticket(urgency:)` or in `POST /tickets`. Read-only on the ticket
+  page, never changes the priority. Labels: `trailticket.urgencies.*`
 
 ### Upgrading
-- New migration: `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- New migrations: `bin/rails trailticket:install:migrations && bin/rails db:migrate`
 
 ## [0.6.6] - 2026-11-18
 

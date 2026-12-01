@@ -121,6 +121,9 @@
         - if Trailticket.config.categories && @ticket.category
           %dt= tt('fields.category')
           %dd{data: { tt_category: true }}= category_label(@ticket.category)
+        - if @ticket.urgency
+          %dt= tt('fields.urgency')
+          %dd{data: { tt_urgency: true }}= urgency_label(@ticket.urgency)
         %dt= tt('fields.assignee')
         %dd{data: { tt_assignee: true }}
           = author_label(@ticket.assignee)
