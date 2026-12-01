@@ -229,6 +229,7 @@ body.tt { margin: 0; }
   font: 400 16px/24px var(--tt-font);
 }
 .tt-field select { padding: 0 12px; }
+.tt-field textarea { min-height: 112px; padding: 12px 16px; resize: vertical; }
 
 /* ---- Status bar of the ticket page ---------------------------------------------- */
 
@@ -241,6 +242,12 @@ body.tt { margin: 0; }
   padding: 0 8px 0 12px; font: 600 12px/16px var(--tt-font); letter-spacing: 0.08em; text-transform: uppercase;
 }
 .tt-status-actions .tt-button { border-radius: var(--tt-radius-pill); }
+.tt-status-actions:has(.tt-closing[open]) { width: 100%; border-radius: var(--tt-radius-lg); }
+.tt-closing > summary { list-style: none; }
+.tt-closing > summary::-webkit-details-marker { display: none; }
+.tt-closing[open] { flex-basis: 100%; }
+.tt-closing-form { display: flex; flex-direction: column; gap: 12px; padding: 12px 8px 4px; }
+.tt-closing-form .tt-button { align-self: flex-start; }
 .tt-archive-button { margin-left: auto; }
 
 /* ---- Board ---------------------------------------------------------------------- */

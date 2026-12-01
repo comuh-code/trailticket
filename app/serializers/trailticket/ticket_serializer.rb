@@ -29,6 +29,7 @@ class Trailticket::TicketSerializer
       id: message.id,
       body: message.body,
       internal: message.internal,
+      closing: message.closing,
       author: user(message.author),
       created_at: message.created_at&.iso8601
     }

@@ -35,6 +35,7 @@ Trailticket.configure do |c|
   #                         "medium" => { "high" => "high", "medium" => "normal", "low" => "low" },
   #                         "low" => { "high" => "normal", "medium" => "low", "low" => "low" } }
   # c.default_urgency   = "medium" # for tickets opened without an urgency
+  # c.require_closing_message = true # closing needs an answer, saved as a public message
 
   # Web interface (mount Trailticket::Web). Denies everyone until configured.
   # c.authorize     = ->(request) { request.env["warden"]&.user&.admin? }

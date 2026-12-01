@@ -88,6 +88,8 @@
                 %strong= message_author
                 - if message.internal
                   %span.tt-badge.tt-badge-internal= safe_join([tt_icon(:lock), tt('ticket.internal')])
+                - if message.closing
+                  %span.tt-badge{data: { tt_closing_badge: true }}= tt('timeline.closing')
                 %span.tt-muted= time_label(message.created_at)
               .tt-body= message.body
 

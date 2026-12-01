@@ -76,6 +76,11 @@ class Trailticket::Configuration
   # status until someone sets one. Default: off (priority comes with the ticket).
   attr_accessor :triage
 
+  # Entering a final status needs a closing answer: ticket.closing_message = "..." or
+  # close!(by:, message:), saved as a public message with closing: true in the same
+  # transaction (on_message_created runs for it). Default: false (the answer is optional).
+  attr_accessor :require_closing_message
+
   # Final columns of the board only show tickets closed in the last N days
   # (older ones stay in the list and search). nil shows them all.
   attr_accessor :board_closed_days
@@ -89,15 +94,12 @@ class Trailticket::Configuration
   # Always shown in Ticket::PRIORITIES order. Default: all of Ticket::PRIORITIES.
   attr_reader :priorities
 
-  # Triage by matrix: { impact => { urgency => priority } } with the 9 combinations of
-  # low/medium/high. Managers set the impact, the urgency comes from the user
-  # (open_ticket(urgency:)) and the priority is computed, never set by hand.
-  # Needs triage = true. Default: nil (off).
-  attr_accessor :priority_matrix
-
-  # Urgency used by the matrix for tickets without one (e.g. opened before urgency
-  # existed). Without it, triaging those tickets fails. Default: nil.
-  attr_accessor :default_urgency
+  # Triage by matrix: priority_matrix is { impact => { urgency => priority } } with the
+  # 9 combinations of low/medium/high. Managers set the impact, the urgency comes from the
+  # user (open_ticket(urgency:)) and the priority is computed, never set by hand. Needs
+  # triage = true. default_urgency is used for tickets without one (e.g. opened before
+  # urgency existed); without it, triaging those fails. Default: nil for both (off).
+  attr_accessor :priority_matrix, :default_urgency
 
   # --- Web interface (Trailticket::Web) --------------------------------------
   # Independent from can_open/can_manage, which only apply to the JSON API.
@@ -196,6 +198,7 @@ class Trailticket::Configuration
     @board_closed_days = 7
     @triage = false
     @priorities = PRIORITIES
+    @require_closing_message = false
   end
 
   def web_defaults

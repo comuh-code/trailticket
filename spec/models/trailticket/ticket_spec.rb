@@ -526,6 +526,88 @@ RSpec.describe Trailticket::Ticket do
     end
   end
 
+  describe 'closing answer' do
+    let(:agent) { create(:admin, :agent) }
+    let(:ticket) { create(:ticket, author: member) }
+
+    def closing_messages
+      ticket.messages.reload.select(&:closing)
+    end
+
+    it 'is optional while require_closing_message is off' do
+      ticket.close!(by: agent)
+      expect(ticket.reload).to be_status_closed
+      expect(ticket.messages).to be_empty
+
+      ticket.reopen!
+      ticket.close!(by: agent, message: 'Fixed the import')
+      expect(closing_messages.map(&:body)).to eq(['Fixed the import'])
+    end
+
+    context 'when it is required' do
+      before { allow(Trailticket.config).to receive(:require_closing_message).and_return(true) }
+
+      it 'refuses to close without it' do
+        expect { ticket.close!(by: agent) }.to raise_error(ActiveRecord::RecordInvalid)
+        expect(ticket.errors.of_kind?(:closing_message, :blank)).to be(true)
+        expect(ticket.reload).to be_status_open
+        expect(ticket.update(status: 'closed', closing_message: '  ')).to be(false)
+      end
+
+      it 'saves it as a public closing message by whoever closed, with the status' do
+        ticket.close!(by: agent, message: 'Fixed the import')
+
+        expect(ticket.reload).to be_status_closed
+        expect(closing_messages.map { |m| [m.body, m.internal, m.author] })
+          .to eq([['Fixed the import', false, agent]])
+      end
+
+      it 'does not close the ticket when the message cannot be saved' do
+        expect(ticket.update(status: 'closed', closing_message: 'Nobody wrote this')).to be(false)
+
+        expect(ticket.reload).to be_status_open
+        expect(Trailticket::Message.count).to eq(0)
+      end
+
+      it 'only asks when entering a final status' do
+        ticket.update!(status: 'in_progress')
+
+        expect(ticket.reload.status).to eq('in_progress')
+      end
+
+      it 'asks for a new answer after reopening, and keeps the old one' do
+        ticket.close!(by: agent, message: 'First fix')
+        ticket.reopen!
+
+        expect { ticket.close!(by: agent) }.to raise_error(ActiveRecord::RecordInvalid)
+        ticket.close!(by: agent, message: 'Second fix')
+        expect(closing_messages.map(&:body)).to eq(['First fix', 'Second fix'])
+      end
+
+      it 'runs on_message_created after commit, with the ticket already closed' do
+        statuses = []
+        Trailticket.config.on_message_created = lambda do |message|
+          statuses << [message.closing, described_class.find(message.ticket_id).status]
+        end
+        Trailticket.config.on_status_changed = ->(_ticket, _from, to) { statuses << to }
+
+        ticket.close!(by: agent, message: 'Fixed')
+
+        expect(statuses).to contain_exactly([true, 'closed'], 'closed')
+      ensure
+        Trailticket.config.on_message_created = nil
+        Trailticket.config.on_status_changed = nil
+      end
+    end
+
+    it 'never saves an internal closing message' do
+      message = ticket.messages.build(body: 'x', author: agent, closing: true, internal: true)
+
+      expect(message).not_to be_valid
+      expect(message.errors).to include(:internal)
+    end
+  end
+
   describe 'on_status_changed hook' do
     let(:calls) { [] }
 

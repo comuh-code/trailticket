@@ -22,9 +22,7 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
   end
 
   def status
-    @ticket.status = params.fetch(:status, '').to_s
-    @ticket.closed_by = current_actor if @ticket.closing?
-
+    assign_status
     if @ticket.save
       respond_to do |format|
         format.html { redirect_to ticket_path(@ticket), status: :see_other }
@@ -50,6 +48,12 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
     @ticket = Trailticket::Ticket.find(params.fetch(:id))
   end
 
+  def assign_status
+    @ticket.status = params.fetch(:status, '').to_s
+    @ticket.closed_by = current_actor if @ticket.closing?
+    @ticket.closing_message = params.fetch(:closing_message, '').to_s
+  end
+
   def paginate(scope)
     @total = scope.count
     @pages = [(@total / PER_PAGE.to_f).ceil, 1].max
@@ -68,15 +72,22 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
   end
 
   def status_error_message
-    if @ticket.errors.of_kind?(:priority, :required_for_triage)
-      initial = Trailticket::Ticket.initial_status
-      label = I18n.t("trailticket.statuses.#{initial}", default: initial.humanize)
-      key = Trailticket.config.priority_matrix ? 'required_impact' : 'required'
-      return I18n.t("trailticket.web.triage.#{key}", status: label)
-    end
+    return triage_error_message if @ticket.errors.of_kind?(:priority, :required_for_triage)
+    return closing_error_message if @ticket.errors.of_kind?(:closing_message, :blank)
     return @ticket.errors.full_messages.to_sentence unless @ticket.errors.include?(:status)
 
     I18n.t('trailticket.web.invalid_status', status: @ticket.status)
+  end
+
+  def triage_error_message
+    initial = Trailticket::Ticket.initial_status
+    label = I18n.t("trailticket.statuses.#{initial}", default: initial.humanize)
+    key = Trailticket.config.priority_matrix ? 'required_impact' : 'required'
+    I18n.t("trailticket.web.triage.#{key}", status: label)
+  end
+
+  def closing_error_message
+    I18n.t(request.format.json? ? 'drag_blocked' : 'required', scope: 'trailticket.web.closing')
   end
 
   def status_failed

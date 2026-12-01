@@ -1,8 +1,18 @@
 .tt-status-actions{role: 'group', aria: { label: tt('change_status') }, data: { tt_status_actions: true }}
   %span.tt-muted= "#{tt('change_status')}:"
+  - asks_answer = Trailticket.config.require_closing_message && !ticket.final_status?
   - Trailticket.config.statuses.each do |status|
     - if status == ticket.status
       %span.tt-button.tt-current{aria: { current: 'true' }}= status_label(status)
+    - elsif asks_answer && Trailticket::Ticket.final_statuses.include?(status)
+      %details.tt-closing{data: { tt_closing: status }}
+        %summary.tt-button= status_label(status)
+        = form_with url: ticket_status_path(ticket), method: :patch, class: 'tt-closing-form' do
+          %input{type: 'hidden', name: 'status', value: status}
+          %label.tt-field
+            %span= tt('closing.label')
+            %textarea{name: 'closing_message', rows: 4, required: true, placeholder: tt('closing.placeholder')}
+          %button.tt-button.tt-primary{type: 'submit'}= tt('closing.submit')
     - else
       = button_to status_label(status), ticket_status_path(ticket), method: :patch,
                   params: { status: status }, class: 'tt-button', form_class: 'tt-inline-form'
