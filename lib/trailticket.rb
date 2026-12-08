@@ -32,7 +32,8 @@ module Trailticket
     def run_hook(hook, *args)
       return unless hook
 
-      hook.call(*(hook.arity.between?(0, args.size - 1) ? args.first(hook.arity) : args))
+      arity = (hook.respond_to?(:arity) ? hook : hook.method(:call)).arity
+      hook.call(*(arity.between?(0, args.size - 1) ? args.first(arity) : args))
     end
   end
 end

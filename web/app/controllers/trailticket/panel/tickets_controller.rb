@@ -74,6 +74,9 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
   def status_error_message
     return triage_error_message if @ticket.errors.of_kind?(:priority, :required_for_triage)
     return closing_error_message if @ticket.errors.of_kind?(:closing_message, :blank)
+    if @ticket.errors.of_kind?(:closing_message, :no_author)
+      return I18n.t('trailticket.web.closing.no_actor')
+    end
     return @ticket.errors.full_messages.to_sentence unless @ticket.errors.include?(:status)
 
     I18n.t('trailticket.web.invalid_status', status: @ticket.status)

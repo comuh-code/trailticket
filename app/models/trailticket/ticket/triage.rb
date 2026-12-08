@@ -15,6 +15,7 @@ module Trailticket::Ticket::Triage
     before_validation :compute_priority, if: :matrix_input_changed?
     before_save :stamp_triage, if: :first_priority?
     after_commit :notify_triaged, on: %i[create update], if: :just_triaged?
+    after_rollback { @just_triaged = false }
   end
 
   class_methods do
@@ -62,13 +63,15 @@ module Trailticket::Ticket::Triage
   def stamp_triage
     self.triaged_at = Time.current
     self.triaged_by = Trailticket::Current.actor
+    @just_triaged = true
   end
 
   def just_triaged?
-    saved_change_to_triaged_at? && triaged_at_before_last_save.nil?
+    @just_triaged
   end
 
   def notify_triaged
+    @just_triaged = false
     Trailticket.run_hook(Trailticket.config.on_triaged, self, triaged_by)
   end
 end

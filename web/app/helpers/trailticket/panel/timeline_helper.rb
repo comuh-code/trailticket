@@ -32,6 +32,7 @@ module Trailticket::Panel::TimelineHelper
     when 'archived', 'unarchived' then [event.action, nil, nil]
     when 'priority_changed'
       ['priority_changed', priority_label(event.from), priority_label(event.to)]
+    when 'impact_changed' then ['impact_changed', level_label(event.from), level_label(event.to)]
     else
       ['assignee_changed', referenced_label(event.from), referenced_label(event.to)]
     end
@@ -44,6 +45,10 @@ module Trailticket::Panel::TimelineHelper
           else 'status_changed'
           end
     [key, status_label(event.from), status_label(event.to)]
+  end
+
+  def level_label(impact)
+    impact.present? ? impact_label(impact) : Trailticket::Panel::ApplicationHelper::EMPTY
   end
 
   def referenced_label(ref)

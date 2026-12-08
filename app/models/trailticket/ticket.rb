@@ -31,7 +31,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   validates :status, inclusion: { in: ->(_ticket) { Trailticket.config.statuses } }
   validates :suggested_priority, inclusion: { in: PRIORITIES }, allow_nil: true
   validates :category, inclusion: { in: ->(_ticket) { Array(Trailticket.config.categories) } },
-                       allow_nil: true
+                       allow_nil: true, if: :will_save_change_to_category?
   validates :urgency, inclusion: { in: LEVELS }, allow_nil: true
   validate :prioritized_before_leaving_triage
 

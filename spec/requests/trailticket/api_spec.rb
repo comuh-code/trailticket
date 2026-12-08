@@ -19,6 +19,17 @@ RSpec.describe 'Trailticket API' do
       expect(json.dig('permissions', 'manage')).to be(true)
       expect(json['assignees'].pluck('name')).to eq(['Sergio'])
     end
+
+    it 'reports the priorities and categories that are offered' do
+      get '/trailticket/me', headers: auth(member)
+      expect(json).to include('priorities' => %w[low normal high urgent], 'categories' => nil)
+
+      allow(Trailticket.config).to receive_messages(priorities: %w[normal high],
+                                                    categories: %w[incident request])
+      get '/trailticket/me', headers: auth(member)
+      expect(json).to include('priorities' => %w[normal high],
+                              'categories' => %w[incident request])
+    end
   end
 
   describe 'POST /trailticket/tickets' do
@@ -76,6 +87,14 @@ RSpec.describe 'Trailticket API' do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json.dig('errors', 'category')).to be_present
     end
+
+    it 'ignores the category while categories are off' do
+      ticket = { title: 'Bug', body: 'x', category: 'incident' }
+      post '/trailticket/tickets', as: :json, headers: auth(member), params: { ticket: ticket }
+
+      expect(response).to have_http_status(:created)
+      expect(json['category']).to be_nil
+    end
   end
 
   describe 'GET /trailticket/tickets' do
@@ -115,11 +134,35 @@ RSpec.describe 'Trailticket API' do
       get '/trailticket/tickets?status=closed', headers: auth(agent)
       expect(json.dig('meta', 'total')).to eq(1)
     end
+
+    it 'filters by category only when categories are on' do
+      allow(Trailticket.config).to receive(:categories).and_return(%w[incident request])
+      create(:ticket, author: member, category: 'incident')
+      create(:ticket, author: member, category: 'request')
+
+      get '/trailticket/tickets?category=incident', headers: auth(agent)
+      expect(json['tickets'].pluck('category')).to eq(%w[incident])
+      expect(json.dig('meta', 'category')).to eq('incident')
+
+      get '/trailticket/tickets?category=other', headers: auth(agent)
+      expect(json.dig('meta', 'total')).to eq(2)
+
+      allow(Trailticket.config).to receive(:categories).and_return(nil)
+      get '/trailticket/tickets?category=incident', headers: auth(agent)
+      expect(json.dig('meta', 'total')).to eq(2)
+    end
   end
 
   describe 'managing a ticket' do
     let(:ticket) { create(:ticket, author: member) }
     let(:ticket_path) { "/trailticket/tickets/#{ticket.id}" }
+
+    it 'ignores the impact without the matrix' do
+      patch ticket_path, as: :json, headers: auth(agent), params: { ticket: { impact: 'high' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(ticket.reload.impact).to be_nil
+    end
 
     it 'does not let the author close or update' do
       post "#{ticket_path}/close", headers: auth(member)
@@ -207,6 +250,18 @@ RSpec.describe 'Trailticket API' do
         expect(response).to have_http_status(:unprocessable_content)
         expect(json.dig('errors', 'priority')).to be_present
         expect(ticket.reload.priority).to be_nil
+      end
+
+      it 'triages by the impact and moves the ticket on' do
+        patch ticket_path, as: :json, headers: auth(agent), params: { ticket: { impact: 'high' } }
+
+        expect(response).to have_http_status(:ok)
+        expect(json).to include('impact' => 'high', 'priority' => 'high')
+        expect(json['triaged_by']).to eq('id' => agent.id, 'name' => 'Sergio')
+
+        patch ticket_path, as: :json, headers: auth(agent),
+                           params: { ticket: { status: 'in_progress' } }
+        expect(response).to have_http_status(:ok)
       end
 
       it 'shows the impact and who triaged, and when' do

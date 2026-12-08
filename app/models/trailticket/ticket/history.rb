@@ -15,6 +15,7 @@ module Trailticket::Ticket::History
   def record_history
     record_event('status_changed', *saved_change_to_status) if saved_change_to_status?
     record_event('priority_changed', *saved_change_to_priority) if saved_change_to_priority?
+    record_event('impact_changed', *saved_change_to_impact) if saved_change_to_impact?
     record_archive_event if saved_change_to_archived_at?
     record_assignee_event if saved_change_to_assignee_id? || saved_change_to_assignee_type?
   end

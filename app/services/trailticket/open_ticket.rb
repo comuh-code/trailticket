@@ -13,7 +13,8 @@ class Trailticket::OpenTicket
     options.assert_valid_keys(*OPTIONS)
     OPTIONS.each { |name| instance_variable_set(:"@#{name}", options[name]) }
     @attributes = { author: author, title: title, body: body, subject: @subject,
-                    category: @category.presence, urgency: @urgency.presence }
+                    category: (@category.presence if Trailticket.config.categories),
+                    urgency: @urgency.presence }
     @metadata = normalize_metadata(@metadata)
   end
 

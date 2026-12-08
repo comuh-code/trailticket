@@ -90,6 +90,7 @@ pt-BR:
         closed_html: "<strong>%{actor}</strong> fechou o chamado (%{from} → %{to})"
         reopened_html: "<strong>%{actor}</strong> reabriu o chamado (%{from} → %{to})"
         priority_changed_html: "<strong>%{actor}</strong> mudou a prioridade de %{from} para %{to}"
+        impact_changed_html: "<strong>%{actor}</strong> mudou o impacto de %{from} para %{to}"
         assignee_changed_html: "<strong>%{actor}</strong> mudou o responsável de %{from} para %{to}"
         archived_html: "<strong>%{actor}</strong> arquivou o chamado"
         unarchived_html: "<strong>%{actor}</strong> desarquivou o chamado"
@@ -129,6 +130,7 @@ pt-BR:
         submit: Enviar e fechar
         required: "Escreva a resposta de fechamento: como o chamado foi resolvido."
         drag_blocked: Abra o chamado para escrever a resposta de fechamento.
+        no_actor: "Não foi possível enviar a resposta de fechamento: config.current_actor não informou quem está fechando."
       reply:
         title: Responder
         body: Mensagem

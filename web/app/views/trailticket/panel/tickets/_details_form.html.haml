@@ -18,7 +18,8 @@
       %select{name: 'priority'}
         - if ticket.priority.nil?
           %option{value: ''}= tt('triage.choose')
-        - Trailticket::Ticket.available_priorities.reverse_each do |priority|
+        - priorities = Trailticket::Ticket.available_priorities + [ticket.priority].compact
+        - (Trailticket::Ticket::PRIORITIES & priorities).reverse_each do |priority|
           %option{value: priority, selected: ticket.priority == priority}= priority_label(priority)
   %label.tt-field
     %span= tt('fields.assignee')

@@ -90,6 +90,7 @@ en:
         closed_html: "<strong>%{actor}</strong> closed the ticket (%{from} → %{to})"
         reopened_html: "<strong>%{actor}</strong> reopened the ticket (%{from} → %{to})"
         priority_changed_html: "<strong>%{actor}</strong> changed the priority from %{from} to %{to}"
+        impact_changed_html: "<strong>%{actor}</strong> changed the impact from %{from} to %{to}"
         assignee_changed_html: "<strong>%{actor}</strong> changed the assignee from %{from} to %{to}"
         archived_html: "<strong>%{actor}</strong> archived the ticket"
         unarchived_html: "<strong>%{actor}</strong> unarchived the ticket"
@@ -129,6 +130,7 @@ en:
         submit: Send and close
         required: "Write the closing answer: how the ticket was solved."
         drag_blocked: Open the ticket to write the closing answer.
+        no_actor: "Cannot send the closing answer: config.current_actor did not return who is closing."
       reply:
         title: Reply
         body: Message

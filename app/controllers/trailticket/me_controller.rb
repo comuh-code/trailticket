@@ -6,15 +6,22 @@ class Trailticket::MeController < Trailticket::ApplicationController
     json = {
       user: user_json(ticket_user),
       permissions: { open: policy.opener?, manage: policy.manage? },
-      statuses: Trailticket.config.statuses,
-      priorities: Trailticket::Ticket::PRIORITIES,
-      screenshots: Trailticket::Ticket.screenshots?
+      **options
     }
     json[:assignees] = assignee_options.map { |user| user_json(user) } if policy.manage?
     render json: json
   end
 
   private
+
+  def options
+    {
+      statuses: Trailticket.config.statuses,
+      priorities: Trailticket::Ticket.available_priorities,
+      categories: Trailticket.config.categories,
+      screenshots: Trailticket::Ticket.screenshots?
+    }
+  end
 
   def user_json(user) = Trailticket::TicketSerializer.user(user)
 end

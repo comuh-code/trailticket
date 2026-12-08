@@ -178,11 +178,11 @@ All responses are JSON. Errors: `403 {"error":"forbidden"}`, `404 {"error":"not_
 
 | Method | Path | |
 | --- | --- | --- |
-| GET | `/me` | Current user, permissions, statuses, priorities, assignees (managers) |
-| GET | `/tickets?status=active\|all\|open\|...&page=&per=` | List (`active` by default, max 100 per page) |
+| GET | `/me` | Current user, permissions, statuses, priorities (the ones in `config.priorities`), categories (`null` when off), assignees (managers) |
+| GET | `/tickets?status=active\|all\|open\|...&category=&page=&per=` | List (`active` by default, max 100 per page; `category` only with `config.categories`) |
 | POST | `/tickets` | `{ ticket: { title, body, priority, category, urgency, context, screenshot } }` — screenshot as data URL or multipart file |
 | GET | `/tickets/:id` | Ticket with context and messages |
-| PATCH | `/tickets/:id` | `{ ticket: { status, priority, assignee_id, closing_message } }` — managers |
+| PATCH | `/tickets/:id` | `{ ticket: { status, priority, impact, assignee_id, closing_message } }` — managers (`impact` only with `priority_matrix`, which replaces `priority`) |
 | POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers. `close` takes `{ message }`, the closing answer |
 | POST | `/tickets/:id/messages` | `{ message: { body, internal } }` |
 | GET | `/tickets/:id/screenshot` | The image, with the same permissions as the ticket |

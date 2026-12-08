@@ -8,7 +8,7 @@
 //   // When the user clicks "report a problem" — BEFORE opening your own modal:
 //   const snapshot = await Trailticket.capture()
 //   // ...show your form, then:
-//   await Trailticket.submit({ title, body, priority }, snapshot)
+//   await Trailticket.submit({ title, body, priority, urgency, category }, snapshot)
 //
 // If capture() can run before start(), pass it the same options — otherwise the
 // collector starts with the defaults (e.g. captureValues: true):
@@ -90,7 +90,8 @@ export async function capture(options = {}) {
   return { context, screenshot }
 }
 
-// Opens a ticket. fields: { title, body, priority }. snapshot: result of capture().
+// Opens a ticket. fields: { title, body, priority, urgency, category } (category only with
+// config.categories on the server). snapshot: result of capture().
 export async function submit(fields, snapshot) {
   const snap = snapshot || (await capture())
   return request("POST", "/tickets", {

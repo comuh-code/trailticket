@@ -29,7 +29,7 @@ class Trailticket::Panel::TicketFilter
   private
 
   def priority_options
-    Trailticket::Ticket.available_priorities + ['none']
+    Trailticket::Ticket::PRIORITIES + ['none']
   end
 
   def category_filter(params)

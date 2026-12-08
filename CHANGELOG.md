@@ -1,12 +1,14 @@
 # Changelog
 
-## [0.7.0] - 2026-12-07
+## [0.7.0] - 2026-12-08
 
 ### Added
 - `config.categories`: a list of ticket categories, e.g. `%w[incident service_request]`. The
   category is set when the ticket is opened (`Trailticket.open_ticket(category:)` or `category`
-  in `POST /tickets`), shows on the ticket page and filters the board and the list. Labels come
-  from `trailticket.categories.<key>`. Off by default (`nil`)
+  in `POST /tickets`), shows on the ticket page and filters the board, the list and
+  `GET /tickets?category=`. `GET /me` lists them (`null` when off). Labels come from
+  `trailticket.categories.<key>`. Off by default (`nil`): then a `category` sent is ignored, and
+  tickets keep their category when it is later removed from the list
 - `urgency` (`low`, `medium` or `high`): how urgent the problem is for whoever opens the ticket,
   given to `Trailticket.open_ticket(urgency:)` or in `POST /tickets`. Read-only on the ticket
   page, never changes the priority. Labels: `trailticket.urgencies.*`
@@ -15,13 +17,15 @@
   impact select, the impact criteria (`trailticket.web.details.impact_hints.*`), the computed
   priority and the urgency. The priority is computed on save and never set by hand (the panel,
   the JSON API and your code get a validation error). `config.default_urgency` is used for
-  tickets without urgency. Needs `config.triage = true`. Off by default
+  tickets without urgency. Needs `config.triage = true`. Off by default. In the JSON API,
+  `PATCH /tickets/:id` takes `impact` instead of `priority`. Impact changes show in the history
 - `triaged_at` and `triaged_by`, recorded once, when a ticket gets its first priority with
   triage on, and shown on the ticket page and in the JSON API (with `impact`)
 - `config.on_triaged`: hook `->(ticket, actor)`, run after commit, once per ticket
 - `config.priorities`: the priorities the interface offers and saving accepts, e.g.
   `%w[high normal low]`. Always shown in the default order. Without triage it must include
-  `normal`, the default priority
+  `normal`, the default priority. `GET /me` returns these. Tickets that already have a priority
+  left out of the list keep it when other details are saved, and can still be filtered by it
 - `config.time_zone`: the zone the panel shows times in, as a name or a callable
 - Closing answer: `config.require_closing_message = true` makes entering a final status need an
   answer (`ticket.closing_message = "..."`, `close!(by:, message:)`, the `message` param of
@@ -29,7 +33,8 @@
   public message with `closing: true`, in the same transaction as the status, and
   `on_message_created` runs for it. On the ticket page each final status button opens a field for
   the answer; dragging a card to a final column is refused with a message. Off by default, and
-  then the answer is optional
+  then the answer is optional. The answer needs an author (`close!(by:)` or the current actor):
+  without `config.current_actor`, the panel explains it instead of closing
 
 ### Changed
 - `POST /tickets/:id/close` returns `422` with `errors` when the ticket cannot be closed, instead
@@ -37,8 +42,19 @@
 - With triage on, tickets without a priority come first in the initial column of the board (they
   came last, and a column only shows 50 cards)
 
+### Fixed
+- Hooks (`on_status_changed`, `on_triaged`) can be any object that responds to `call`, such as a
+  class with `def self.call`; they used to raise `NoMethodError` (undefined method `arity`)
+
 ### Upgrading
-- New migrations: `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- New migrations, required before the app runs with 0.7.0 (new columns on tickets and messages):
+  `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- Everything new is off by default: without changing the config, tickets work as in 0.6.6
+- The JSON API now validates `urgency` in `POST /tickets` (`low`, `medium` or `high`, else `422`);
+  it used to be ignored
+- JSON responses have new fields (`category`, `urgency`, `impact`, `triaged_at`, `triaged_by` on
+  tickets, `closing` on messages, `categories` in `GET /me`, `category` in the list `meta`).
+  Nothing was removed or renamed
 
 ## [0.6.6] - 2026-11-18
 

@@ -8,16 +8,16 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   before_action :require_manage!, only: %i[update close reopen]
 
   def index
-    filter = status_filter
+    filters = list_filters
     page, per = pagination
-    scope = visible_tickets(filter)
+    scope = visible_tickets(**filters)
     tickets = scope.includes(:author, :assignee, :closed_by, :triaged_by)
                    .order(updated_at: :desc)
                    .offset((page - 1) * per).limit(per)
 
     render json: {
       tickets: tickets.map { |ticket| serialize(ticket) },
-      meta: { page: page, per: per, total: scope.count, status: filter }
+      meta: { page: page, per: per, total: scope.count, **filters }
     }
   end
 
@@ -33,8 +33,8 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def update
-    attrs = params.require(:ticket).permit(:status, :priority, :assignee_id, :closing_message)
-    @ticket.assign_attributes(attrs.slice(:status, :priority, :closing_message))
+    attrs = params.require(:ticket).permit(:assignee_id, *updatable_fields)
+    @ticket.assign_attributes(attrs.except(:assignee_id))
     if attrs.key?(:assignee_id)
       @ticket.assignee = find_assignee(attrs[:assignee_id])
       return render_errors(assignee_id: ['is not allowed']) if @invalid_assignee
@@ -68,16 +68,27 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
 
   private
 
+  def updatable_fields
+    %i[status priority closing_message] + (Trailticket.config.priority_matrix ? [:impact] : [])
+  end
+
   def pagination
     [[params[:page].to_i, 1].max, (params[:per].presence || 25).to_i.clamp(1, MAX_PER_PAGE)]
   end
 
-  def visible_tickets(filter)
+  def list_filters
+    statuses = Trailticket.config.statuses + %w[active all]
+    { status: params[:status].presence_in(statuses) || 'active',
+      category: params[:category].presence_in(Array(Trailticket.config.categories)) }
+  end
+
+  def visible_tickets(status:, category:)
     scope = Trailticket::TicketPolicy::Scope.new(ticket_user).resolve
-    case filter
+    scope = scope.where(category: category) if category
+    case status
     when 'active' then scope.active
     when 'all' then scope
-    else scope.where(status: filter)
+    else scope.where(status: status)
     end
   end
 
@@ -94,16 +105,10 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
     render_errors(ticket.errors.to_hash)
   end
 
-  def render_errors(errors)
-    render json: { errors: errors }, status: :unprocessable_content
-  end
+  def render_errors(errors) = render(json: { errors: errors }, status: :unprocessable_content)
 
   def set_ticket
     @ticket = Trailticket::Ticket.find(params[:id])
-  end
-
-  def status_filter
-    params[:status].presence_in(Trailticket.config.statuses + %w[active all]) || 'active'
   end
 
   def require_show!

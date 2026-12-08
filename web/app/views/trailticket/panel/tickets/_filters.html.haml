@@ -23,7 +23,8 @@
     %select{name: 'priority'}
       %option{value: ''}= tt('any_priority')
       %option{value: 'none', selected: @filters[:priority] == 'none'}= tt('triage.no_priority')
-      - Trailticket::Ticket.available_priorities.each do |priority|
+      - priorities = Trailticket::Ticket.available_priorities + [@filters[:priority]]
+      - (Trailticket::Ticket::PRIORITIES & priorities).each do |priority|
         %option{value: priority, selected: @filters[:priority] == priority}= priority_label(priority)
   %label.tt-field
     %span= tt('fields.assignee')

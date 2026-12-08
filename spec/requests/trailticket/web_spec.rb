@@ -471,6 +471,17 @@ RSpec.describe 'Trailticket web interface' do
       expect(page.css('select[name="priority"] option').pluck('value'))
         .to eq(['', 'none', 'low', 'normal', 'high'])
     end
+
+    it 'shows impact changes in the history' do
+      ticket = Trailticket.open_ticket(author: member, title: 'Bug', body: 'x', urgency: 'high')
+      patch "/chamados/tickets/#{ticket.id}/details", params: { impact: 'low' },
+                                                      headers: auth(agent)
+
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+
+      texts = page.css('[data-tt-history] .tt-timeline-text').map { |e| e.text.squish }
+      expect(texts).to include('Sergio changed the impact from — to Low')
+    end
   end
 
   describe 'config.priorities without the matrix' do
@@ -487,6 +498,34 @@ RSpec.describe 'Trailticket web interface' do
                                                       headers: auth(agent)
       expect(response).to have_http_status(:unprocessable_content)
       expect(ticket.reload.priority).to eq('normal')
+    end
+
+    it 'still filters by a priority left out of the list' do
+      allow(Trailticket.config).to receive(:priorities).and_call_original
+      create(:ticket, author: member, title: 'Old urgent', priority: 'urgent')
+      allow(Trailticket.config).to receive(:priorities).and_return(%w[normal high])
+      ticket
+
+      get '/chamados/list?priority=urgent', headers: auth(agent)
+
+      expect(page.css('[data-tt-row] [data-tt-title]').map(&:text)).to eq(['Old urgent'])
+      select = page.at_css('select[name="priority"]')
+      expect(select.at_css('option[selected]')['value']).to eq('urgent')
+    end
+
+    it 'keeps a priority left out of the list when saving other details' do
+      allow(Trailticket.config).to receive(:priorities).and_call_original
+      ticket.update!(priority: 'urgent')
+      allow(Trailticket.config).to receive(:priorities).and_return(%w[normal high])
+
+      get "/chamados/tickets/#{ticket.id}", headers: auth(agent)
+      select = page.at_css('[data-tt-details] select[name="priority"]')
+      expect(select.css('option').pluck('value')).to eq(%w[urgent high normal])
+      expect(select.at_css('option[selected]')['value']).to eq('urgent')
+
+      patch "/chamados/tickets/#{ticket.id}/details",
+            params: { priority: 'urgent', assignee: "Admin:#{agent.id}" }, headers: auth(agent)
+      expect(ticket.reload).to have_attributes(priority: 'urgent', assignee: agent)
     end
   end
 
@@ -757,6 +796,16 @@ RSpec.describe 'Trailticket web interface' do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json['error']).to eq('Open the ticket to write the closing answer.')
+      expect(ticket.reload).to be_status_open
+    end
+
+    it 'explains when current_actor is not configured' do
+      allow(Trailticket.config).to receive(:current_actor).and_return(->(_request) {})
+
+      close('Fixed the import')
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(page.at_css('[data-tt-error]').text).to include('config.current_actor')
       expect(ticket.reload).to be_status_open
     end
 
