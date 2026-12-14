@@ -37,6 +37,13 @@ Trailticket.configure do |c|
   # c.default_urgency   = "medium" # for tickets opened without an urgency
   # c.require_closing_message = true # closing needs an answer, saved as a public message
 
+  # SLA: deadlines per priority in business time, counted from the triage (needs triage).
+  # c.business_hours = { days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }
+  # c.holidays       = ["2026-12-25"] # or ->(date) { Holidays.on(date, :br).any? }
+  # c.sla            = { "high" => { minutes: 180 }, "normal" => { days: 1 }, "low" => { days: 2 } }
+  # c.triage_target  = { minutes: 30 } # goal for the business time until triage
+  # Tickets triaged before: bin/rails trailticket:backfill_due_at
+
   # Web interface (mount Trailticket::Web). Denies everyone until configured.
   # c.authorize     = ->(request) { request.env["warden"]&.user&.admin? }
   # c.current_actor = ->(request) { request.env["warden"]&.user }
@@ -46,7 +53,7 @@ Trailticket.configure do |c|
   # c.web_theme = "auto"                         # "auto", "light" or "dark"
   # c.web_stylesheet = "/trailticket-theme.css"  # overrides --tt-* tokens
   # c.web_design_system = true                   # /design-system page, for developing the look
-  # c.time_zone = "America/Sao_Paulo"            # or -> { ... }; zone of the panel's times
+  # c.time_zone = "America/Sao_Paulo"            # or -> { ... }; panel times and business hours
 
   # Hooks, run after commit.
   # c.on_ticket_created  = ->(ticket) { }

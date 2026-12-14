@@ -6,7 +6,7 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
   before_action :set_ticket, only: %i[show status screenshot]
 
   def board
-    filter = ticket_filter(params.except(:status, :archived))
+    filter = ticket_filter(params.except(:status, :archived, :due, :sort))
     @filters = filter.to_h
     @columns = Trailticket::Panel::Board.new(filter.scope).columns
   end
@@ -58,8 +58,10 @@ class Trailticket::Panel::TicketsController < Trailticket::Panel::ApplicationCon
     @total = scope.count
     @pages = [(@total / PER_PAGE.to_f).ceil, 1].max
     @page = params.fetch(:page, 1).to_i.clamp(1, @pages)
-    @tickets = base_scope.merge(scope).order(updated_at: :desc, id: :desc)
-                         .offset((@page - 1) * PER_PAGE).limit(PER_PAGE)
+    scope = base_scope.merge(scope)
+    scope = scope.by_due if @filters[:sort] == 'due'
+    @tickets = scope.order(updated_at: :desc, id: :desc)
+                    .offset((@page - 1) * PER_PAGE).limit(PER_PAGE)
   end
 
   def ticket_filter(source)

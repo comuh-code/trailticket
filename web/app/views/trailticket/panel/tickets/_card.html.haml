@@ -2,6 +2,7 @@
          data: { tt_card: true, id: ticket.id, status: ticket.status, url: ticket_status_path(ticket) } do
   .tt-card-meta
     = triage_badge(ticket)
+    = due_badge(ticket)
     %span.tt-card-id= "##{ticket.id}"
   %a.tt-card-title{href: ticket_path(ticket), draggable: 'false'}= ticket.title
   .tt-card-foot

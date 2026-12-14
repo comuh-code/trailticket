@@ -4,6 +4,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   include Archiving
   include History
   include Triage
+  include Sla
   include Closing
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES

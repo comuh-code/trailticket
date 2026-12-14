@@ -71,6 +71,7 @@ en:
         closed_at: Closed
         closed_by: Closed by
         triaged_by: Triaged by
+        due_at: Deadline
       ticket:
         opened_by: "Opened by %{author}"
         description: Description
@@ -114,6 +115,27 @@ en:
         required: "Set the priority before moving it out of %{status}."
         hint_impact: "Set the impact to move it out of %{status}."
         required_impact: "Set the impact before moving it out of %{status}."
+      sla:
+        title: Deadline
+        overdue: Overdue
+        soon: Due soon
+        met: Met
+        missed: Missed
+        starts_at_triage: Starts counting at triage
+        before_triage: Ticket from before triage
+        closed_untriaged: Closed without triage
+        no_sla: No deadline for this priority
+        triaged_before_sla: Triaged before the SLA
+        triage_time: Time to triage
+        on_target: "%{duration} · within the %{target} target"
+        off_target: "%{duration} · over the %{target} target"
+        minutes: "%{count} min"
+        hours_minutes: "%{hours}h%{minutes}"
+        any_due: Any deadline
+        overdue_only: Overdue
+        sort: Sort by
+        sort_updated: Last updated
+        sort_due: Deadline
       archive:
         button: Archive
         unarchive: Unarchive

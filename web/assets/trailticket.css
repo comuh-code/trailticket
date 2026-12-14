@@ -183,6 +183,10 @@ body.tt { margin: 0; }
 /* "No priority (suggested: High)" is long: let it wrap inside the card instead of overflowing. */
 .tt-priority-none { max-width: 100%; white-space: normal; text-align: left; }
 .tt-status { gap: 8px; background: transparent; padding-left: 0; font: 500 13px/20px var(--tt-font); }
+.tt-due-overdue { background: var(--tt-danger-soft); color: var(--tt-danger-soft-text); border-color: var(--tt-danger); }
+.tt-due-soon { background: transparent; border: 1.5px solid var(--tt-warning-text); color: var(--tt-warning-text); }
+.tt-due-met { background: var(--tt-surface-2); color: var(--tt-text); border-color: var(--tt-line); }
+.tt-due-missed { background: var(--tt-danger-soft); color: var(--tt-danger-soft-text); }
 .tt-badge-internal { background: var(--tt-text); color: var(--tt-surface); letter-spacing: 0.04em; }
 .tt-badges { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 

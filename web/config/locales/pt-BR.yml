@@ -71,6 +71,7 @@ pt-BR:
         closed_at: Fechado em
         closed_by: Fechado por
         triaged_by: Triado por
+        due_at: Prazo
       ticket:
         opened_by: "Aberto por %{author}"
         description: Descrição
@@ -114,6 +115,27 @@ pt-BR:
         required: "Defina a prioridade antes de tirar de %{status}."
         hint_impact: "Avalie o impacto para tirar de %{status}."
         required_impact: "Avalie o impacto antes de tirar de %{status}."
+      sla:
+        title: Prazo
+        overdue: Vencido
+        soon: Vence em breve
+        met: Cumprido
+        missed: Estourado
+        starts_at_triage: Começa a contar na triagem
+        before_triage: Chamado anterior à triagem
+        closed_untriaged: Fechado sem triagem
+        no_sla: Sem prazo para esta prioridade
+        triaged_before_sla: Triado antes do SLA
+        triage_time: Tempo até a triagem
+        on_target: "%{duration} · dentro da meta de %{target}"
+        off_target: "%{duration} · fora da meta de %{target}"
+        minutes: "%{count} min"
+        hours_minutes: "%{hours}h%{minutes}"
+        any_due: Qualquer prazo
+        overdue_only: Vencidos
+        sort: Ordenar por
+        sort_updated: Última atualização
+        sort_due: Prazo
       archive:
         button: Arquivar
         unarchive: Desarquivar

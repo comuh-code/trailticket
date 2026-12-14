@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.8.0] - 2026-12-14
+
+### Added
+- SLA: `config.sla` gives each priority a deadline in business time, counted from the triage:
+  `{ "high" => { minutes: 180 }, "normal" => { days: 1 } }` (each value is `{ minutes: n }`,
+  `{ hours: n }` or `{ days: n }`, the last meaning the same time of day n business days later).
+  The deadline is stored in the new `due_at` column when the ticket is triaged, and recomputed
+  from the same `triaged_at` if the priority changes later. Priorities left out get no deadline
+  (never an error). Needs `config.triage = true` and `config.business_hours`. Off by default
+- `config.business_hours` (`{ days:, opens:, closes: }`, in `config.time_zone`) and
+  `config.holidays` (a list of dates, or `->(date) { bool }`, optionally `->(date, ticket)`)
+- `config.triage_target` (e.g. `{ minutes: 30 }`): the ticket page shows the business time until
+  triage, within or over the target. Computed when shown, not stored
+- `Trailticket::BusinessCalendar` (`advance`, `business_seconds_between`, `span_seconds`,
+  `business_day?`), built from the config with `Trailticket.business_calendar`
+- `Trailticket::Ticket.overdue` (deadline passed, not in a final status) and `.by_due` (by
+  deadline, tickets without one last); `ticket.overdue?`, `ticket.due_soon?` (in the last quarter
+  of the window), `ticket.due_met?`
+- Panel, with `config.sla`: a Deadline panel on the ticket page (deadline, met or missed once
+  closed, why there is none, time to triage), Overdue and Due soon badges on board cards, in the
+  list and in the ticket header, a deadline column in the list, a "Deadline: overdue" filter
+  (`due=overdue`) and sorting by deadline (`sort=due`)
+- `due_at` in the JSON API
+- `bin/rails trailticket:backfill_due_at`: fills `due_at` on tickets triaged before the SLA was
+  turned on. Only touches tickets without one and keeps `updated_at`, so it is safe to run again
+
+### Changed
+- `config.time_zone` is also the zone business hours are counted in; the panel resolves it with
+  the new `config.zone` (falls back to `Time.zone`, as before)
+
+### Upgrading
+- New migration, required before the app runs with 0.8.0 (`due_at` on tickets):
+  `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- After turning `config.sla` on, give a deadline to tickets that were already triaged:
+  `bin/rails trailticket:backfill_due_at`
+- Everything new is off by default: without changing the config, tickets work as in 0.7.0
+- JSON responses have a new field, `due_at` on tickets. Nothing was removed or renamed
+
 ## [0.7.0] - 2026-12-08
 
 ### Added

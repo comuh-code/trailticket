@@ -8,6 +8,7 @@ module Trailticket::ConfigurationValidation
     validate_priorities!
     validate_triage!
     validate_time_zone!
+    validate_sla!
     self
   end
 
@@ -58,6 +59,39 @@ module Trailticket::ConfigurationValidation
 
     raise ArgumentError, "Trailticket: priority_matrix[#{impact.inspect}][#{urgency.inspect}] " \
                          "must be one of #{priorities.join(', ')} (got #{priority.inspect})"
+  end
+
+  def validate_sla!
+    validate_business_hours!
+    validate_sla_priorities! if sla
+    return unless triage_target
+
+    Trailticket::BusinessCalendar.span!(triage_target, name: 'triage_target')
+  end
+
+  def validate_business_hours!
+    if business_hours.nil?
+      return unless sla || triage_target
+
+      raise ArgumentError, 'Trailticket: sla and triage_target need business_hours'
+    end
+    unless business_hours.is_a?(Hash)
+      raise ArgumentError, 'Trailticket: business_hours must be { days:, opens:, closes: }'
+    end
+
+    Trailticket::BusinessCalendar.from_config(self)
+  end
+
+  def validate_sla_priorities!
+    raise ArgumentError, 'Trailticket: sla needs triage = true' unless triage
+
+    sla.each do |priority, span|
+      unless priorities.include?(priority)
+        raise ArgumentError, "Trailticket: sla has #{priority.inspect}, which is not one of " \
+                             "the priorities (#{priorities.join(', ')})"
+      end
+      Trailticket::BusinessCalendar.span!(span, name: "sla[#{priority.inspect}]")
+    end
   end
 
   def validate_time_zone!

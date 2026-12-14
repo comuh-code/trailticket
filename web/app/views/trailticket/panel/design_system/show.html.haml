@@ -110,6 +110,18 @@
 
           %div
             %h3
+              = tt('fields.due_at')
+              ·
+              %code.tt-mono tt-badge tt-due-*
+            .tt-ds-row
+              - { 'overdue' => :clock, 'soon' => :clock, 'met' => nil, 'missed' => nil }.each do |kind, icon|
+                %span{class: "tt-badge tt-due-#{kind}"}
+                  - if icon
+                    = tt_icon(icon)
+                  = tt("sla.#{kind}")
+
+          %div
+            %h3
               = tt('fields.status')
               ·
               %code.tt-mono tt-status tt-dot-*

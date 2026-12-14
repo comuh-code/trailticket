@@ -13,7 +13,9 @@
     %table.tt-table
       %thead
         %tr
-          - %w[id title status priority assignee author subject created_at updated_at].each do |field|
+          - fields = %w[id title status priority]
+          - fields << 'due_at' if sla?
+          - (fields + %w[assignee author subject created_at updated_at]).each do |field|
             %th{scope: 'col'}= tt("fields.#{field}")
       %tbody
         - @tickets.each do |ticket|
@@ -26,6 +28,12 @@
               - if ticket.archived?
                 %span.tt-badge{data: { tt_archived: true }}= tt('archive.badge')
             %td= triage_badge(ticket)
+            - if sla?
+              %td{data: { tt_due_at: true }}
+                - if ticket.due_at
+                  %span.tt-badges= safe_join([time_label(ticket.due_at), due_badge(ticket)].compact, ' ')
+                - else
+                  %span.tt-muted= Trailticket::Panel::ApplicationHelper::EMPTY
             %td
               - if ticket.assignee
                 - assignee = author_label(ticket.assignee)

@@ -2,6 +2,8 @@
 
 class Trailticket::Panel::TicketFilter
   ARCHIVED = %w[only all].freeze
+  DUE = %w[overdue].freeze
+  SORTS = %w[due].freeze
   ASSIGNEES = %w[me none].freeze
 
   attr_reader :to_h
@@ -14,15 +16,14 @@ class Trailticket::Panel::TicketFilter
       priority: params.fetch(:priority, nil).presence_in(priority_options),
       assignee: params.fetch(:assignee, nil).presence_in(ASSIGNEES + assignee_keys),
       archived: params.fetch(:archived, nil).presence_in(ARCHIVED)
-    }.merge(category_filter(params))
+    }.merge(category_filter(params), sla_filter(params))
   end
 
   def scope
     scope = archive_scope
     scope = search(scope) if to_h[:q].present?
-    scope = scope.where(to_h.slice(:status, :category).compact)
-    priority = to_h[:priority]
-    scope = scope.where(priority: priority == 'none' ? nil : priority) if priority
+    scope = priority_scope(scope.where(to_h.slice(:status, :category).compact))
+    scope = scope.overdue if to_h[:due] == 'overdue'
     to_h[:assignee] ? assignee_scope(scope) : scope
   end
 
@@ -35,6 +36,20 @@ class Trailticket::Panel::TicketFilter
   def category_filter(params)
     categories = Trailticket.config.categories
     categories ? { category: params.fetch(:category, nil).presence_in(categories) } : {}
+  end
+
+  def sla_filter(params)
+    return {} unless Trailticket.config.sla
+
+    { due: params.fetch(:due, nil).presence_in(DUE),
+      sort: params.fetch(:sort, nil).presence_in(SORTS) }
+  end
+
+  def priority_scope(scope)
+    priority = to_h[:priority]
+    return scope unless priority
+
+    scope.where(priority: priority == 'none' ? nil : priority)
   end
 
   def search(scope)
