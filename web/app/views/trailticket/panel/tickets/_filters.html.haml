@@ -36,6 +36,17 @@
       - assignee_options.each do |person|
         - key = assignee_key(person)
         %option{value: key, selected: @filters[:assignee] == key}= author_label(person)
+  - if sla? && !board
+    %label.tt-field
+      %span= tt('fields.due_at')
+      %select{name: 'due'}
+        %option{value: ''}= tt('sla.any_due')
+        %option{value: 'overdue', selected: @filters[:due] == 'overdue'}= tt('sla.overdue_only')
+    %label.tt-field
+      %span= tt('sla.sort')
+      %select{name: 'sort'}
+        %option{value: ''}= tt('sla.sort_updated')
+        %option{value: 'due', selected: @filters[:sort] == 'due'}= tt('sla.sort_due')
   - unless board
     %label.tt-field
       %span= tt('archive.filter')

@@ -36,9 +36,7 @@ class Trailticket::Panel::ApplicationController < ActionController::Base
   end
 
   def use_trailticket_time_zone(&)
-    zone = Trailticket.config.time_zone
-    zone = zone.call if zone.respond_to?(:call)
-    zone ? Time.use_zone(zone, &) : yield
+    Time.use_zone(Trailticket.config.zone, &)
   end
 
   def authorize_trailticket_web!

@@ -6,6 +6,7 @@
     %span.tt-eyebrow= "##{@ticket.id}"
     = status_badge(@ticket.status)
     = triage_badge(@ticket)
+    = due_badge(@ticket)
   %h1.tt-title
     %span.tt-sr-only= "##{@ticket.id}"
     = @ticket.title
@@ -110,6 +111,9 @@
 
   %aside.tt-ticket-side
     = render 'trailticket/panel/tickets/details_form', ticket: @ticket
+
+    - if sla?
+      = render 'trailticket/panel/tickets/sla', ticket: @ticket
 
     .tt-panel
       %h2= tt('ticket.details')

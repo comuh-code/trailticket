@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 require 'trailticket/configuration_validation'
+require 'trailticket/service_level_configuration'
 
 class Trailticket::Configuration
   include Trailticket::ConfigurationValidation
+  include Trailticket::ServiceLevelConfiguration
 
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
   PRIORITIES = %w[low normal high urgent].freeze
@@ -101,6 +103,10 @@ class Trailticket::Configuration
   # urgency existed); without it, triaging those fails. Default: nil for both (off).
   attr_accessor :priority_matrix, :default_urgency
 
+  # --- Time and service level (SLA) -----------------------------------------
+  # time_zone, business_hours, holidays, sla and triage_target live in
+  # lib/trailticket/service_level_configuration.rb.
+
   # --- Web interface (Trailticket::Web) --------------------------------------
   # Independent from can_open/can_manage, which only apply to the JSON API.
 
@@ -127,10 +133,6 @@ class Trailticket::Configuration
   # Design system page (/design-system) and its link in the footer: a reference for
   # whoever develops the panel's look, not for the people handling tickets. Default: off.
   attr_accessor :web_design_system
-
-  # Time zone the panel shows times in, e.g. "America/Sao_Paulo", or a callable
-  # returning one (-> { Admin::TIME_ZONE }). Default: nil (Time.zone as it is).
-  attr_accessor :time_zone
 
   # --- Context capture -----------------------------------------------------
 

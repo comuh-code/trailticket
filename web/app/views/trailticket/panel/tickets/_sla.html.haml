@@ -1,0 +1,8 @@
+%section.tt-panel{data: { tt_sla: true }}
+  %h2= tt('sla.title')
+  %dl.tt-details
+    %dt= tt('fields.due_at')
+    %dd{data: { tt_due_at: true }}= due_at_label(ticket)
+    - if Trailticket.config.triage_target && ticket.triaged_at
+      %dt= tt('sla.triage_time')
+      %dd{data: { tt_triage_time: true }}= triage_time_label(ticket)

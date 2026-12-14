@@ -25,6 +25,10 @@ module Trailticket
       Trailticket::OpenTicket.call(**attributes)
     end
 
+    def business_calendar(ticket = nil)
+      BusinessCalendar.from_config(config, ticket)
+    end
+
     def with_actor(actor, &)
       Current.set(actor: actor, &)
     end
@@ -38,6 +42,7 @@ module Trailticket
   end
 end
 
+require 'trailticket/business_calendar'
 require 'trailticket/configuration'
 require 'trailticket/context_sanitizer'
 require 'trailticket/screenshot_decoder'

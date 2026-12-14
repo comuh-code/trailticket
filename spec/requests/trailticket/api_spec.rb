@@ -273,6 +273,18 @@ RSpec.describe 'Trailticket API' do
         expect(json['triaged_by']).to eq('id' => agent.id, 'name' => 'Sergio')
         expect(json['triaged_at']).to eq(ticket.reload.triaged_at.iso8601)
       end
+
+      it 'returns the SLA deadline' do
+        get ticket_path, headers: auth(agent)
+        expect(json['due_at']).to be_nil
+
+        use_sla
+        travel_to(local('2026-12-07 10:00')) { ticket.update!(impact: 'low') }
+        get ticket_path, headers: auth(agent)
+
+        expect(json).to include('priority' => 'normal',
+                                'due_at' => local('2026-12-08 10:00').utc.iso8601)
+      end
     end
   end
 end

@@ -76,7 +76,11 @@ end
 | `priorities` | all of `low normal high urgent` | Priorities the interface offers and saving accepts, always in that order. Without triage it must include `normal` |
 | `priority_matrix` | `nil` (off) | `{ impact => { urgency => priority } }` with the 9 `low`/`medium`/`high` combinations. Managers set the impact, the priority is computed. Needs `triage` |
 | `default_urgency` | `nil` | Urgency the matrix uses for tickets without one; without it they cannot be triaged |
-| `time_zone` | `nil` | Zone the panel shows times in: `"America/Sao_Paulo"` or `-> { ... }` |
+| `time_zone` | `nil` | Zone the panel shows times in and business hours are counted in: `"America/Sao_Paulo"` or `-> { ... }` |
+| `business_hours` | `nil` (off) | `{ days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }`, in `time_zone`. Needed by `sla` and `triage_target` |
+| `holidays` | `nil` | Days off: a list of dates (`Date` or `"YYYY-MM-DD"`) or `->(date) { bool }` / `->(date, ticket) { bool }` |
+| `sla` | `nil` (off) | `{ priority => { minutes: n } \| { hours: n } \| { days: n } }`, business time from triage, stored in `due_at`. Needs `triage` and `business_hours` |
+| `triage_target` | `nil` | `{ minutes: n }` (or `hours`/`days`): goal for the business time until triage |
 | `require_closing_message` | `false` | Entering a final status needs a closing answer, saved as a public message with `closing: true` |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
@@ -327,6 +331,26 @@ works under a CSP without `unsafe-inline`.
   c.default_urgency = "medium" # for tickets opened without one
   ```
   Write your own criteria in `trailticket.web.details.impact_hints.{high,medium,low}`.
+- **SLA** (`c.sla`): each priority gets a deadline counted in business time from the triage,
+  stored in `due_at` when the ticket is triaged (and recomputed from the same `triaged_at` if the
+  priority changes later). The ticket page shows the deadline, whether a closed ticket met it and,
+  with `c.triage_target`, the business time until triage; cards and the list flag overdue and
+  soon-due tickets (in the last quarter of the window); the list has a deadline column, an
+  "overdue" filter and sorting by deadline.
+  ```ruby
+  c.time_zone      = "America/Sao_Paulo"
+  c.business_hours = { days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }
+  c.holidays       = ->(date) { Holidays.on(date, :br).any? } # holidays gem, or a list of dates
+  c.sla            = { "high" => { minutes: 180 }, "normal" => { days: 1 }, "low" => { days: 2 } }
+  c.triage_target  = { minutes: 30 }
+  ```
+  `{ days: n }` is the same time of day, n business days later. Priorities left out of `sla` get
+  no deadline. In your code: `Trailticket::Ticket.overdue`, `.by_due`, `ticket.overdue?`,
+  `ticket.due_soon?`, and `Trailticket.business_calendar` (`advance`,
+  `business_seconds_between`) for your own reports. Tickets triaged before the SLA was turned on
+  get a deadline with `bin/rails trailticket:backfill_due_at` (safe to run again). Not covered:
+  breaks inside the day (lunch), shifts that cross midnight, different hours per weekday, and
+  pausing the clock while a ticket waits on the user.
 - **Priority and assignee** can be set on the ticket page (assignees come from
   `config.assignees`, or just yourself). Both go to the history, and the ticket page shows who
   set the current assignee. The list has an assignee column and filter (anyone, assigned to me,
@@ -435,7 +459,8 @@ bump its tag. To release:
    `bin/rails trailticket:install:migrations && bin/rails db:migrate` if there are new migrations
    (0.3.0 adds `trailticket_events`, for the ticket history; 0.4.0 adds `archived_at`;
    0.5.0 makes `priority` nullable and adds `suggested_priority`; 0.7.0 adds `category`,
-   `urgency`, `impact`, `triaged_at` and `triaged_by` to tickets and `closing` to messages).
+   `urgency`, `impact`, `triaged_at` and `triaged_by` to tickets and `closing` to messages;
+   0.8.0 adds `due_at`).
    **Don't skip `install:migrations`**: updating the gem does not copy its migrations, so the app
    does not even see them as pending — and the board, the list and ticket updates fail until
    they run. Commit the copied migrations with the tag bump.
