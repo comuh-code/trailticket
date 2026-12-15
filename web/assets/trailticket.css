@@ -427,6 +427,9 @@ body.tt { margin: 0; }
 }
 .tt-message.tt-internal { background: transparent; border: 1.5px dashed var(--tt-border); }
 .tt-message:target { box-shadow: 0 0 0 2px var(--tt-accent); }
+.tt-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.tt-rating .tt-muted { font-size: 12px; }
+.tt-rating .tt-body { flex-basis: 100%; margin: 0; }
 .tt-message-head {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
   font: 500 12px/16px var(--tt-font); color: var(--tt-muted);

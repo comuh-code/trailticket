@@ -83,6 +83,8 @@ end
 | `triage_target` | `nil` | `{ minutes: n }` (or `hours`/`days`): goal for the business time until triage |
 | `time_tracking_statuses` | `nil` (off) | Statuses where the team works on the ticket, e.g. `%w[in_progress]`: the panel shows the business time spent in them and a manual adjustment. Needs `business_hours` |
 | `require_closing_message` | `false` | Entering a final status needs a closing answer, saved as a public message with `closing: true` |
+| `ratings` | `nil` (off) | Shows on the ticket page the 1 to 5 score given to each closing answer. See *Ratings* below |
+| `rating_expires_in` | `30.days` | How long after the closing answer its rating token works |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
@@ -390,6 +392,18 @@ works under a CSP without `unsafe-inline`.
   ```ruby
   c.on_message_created = ->(message) { ClosedMailer.answer(message).deliver_later if message.closing? }
   ```
+- **Ratings** (`c.ratings = true`): whoever opened the ticket can score each closing answer, from 1
+  to 5, with a comment. The ticket page shows the score of the last closing answer in the details,
+  and every score in the history, next to the answer it is about. Asking for the score is up to
+  your app: the gem gives a signed token for a link. It expires `c.rating_expires_in` after the
+  answer (30 days by default), and a score cannot be changed once given (`message.rated?`).
+  ```ruby
+  token = message.rating_token                              # in the closing e-mail
+  message = Trailticket::Message.from_rating_token(token) # nil when not valid or expired
+  message.update(rating: 4, rating_comment: "Quick answer")  # false outside 1..5 or if rated
+  ```
+  Don't save on the link's `GET`: e-mail scanners open links. Name the scores in
+  `trailticket.ratings.1` to `.5` (default: the number). Not in the JSON API.
 - **Safety**: all text is escaped; URLs only become links when they are `http`/`https`
   (`javascript:` and others are shown as text); field values are shown exactly as the
   sanitizer stored them.
@@ -471,7 +485,8 @@ bump its tag. To release:
    (0.3.0 adds `trailticket_events`, for the ticket history; 0.4.0 adds `archived_at`;
    0.5.0 makes `priority` nullable and adds `suggested_priority`; 0.7.0 adds `category`,
    `urgency`, `impact`, `triaged_at` and `triaged_by` to tickets and `closing` to messages;
-   0.8.0 adds `due_at`; 0.9.0 adds `adjusted_minutes`).
+   0.8.0 adds `due_at`; 0.9.0 adds `adjusted_minutes`;
+   0.10.0 adds `rating`, `rating_comment` and `rated_at` to messages).
    **Don't skip `install:migrations`**: updating the gem does not copy its migrations, so the app
    does not even see them as pending — and the board, the list and ticket updates fail until
    they run. Commit the copied migrations with the tag bump.

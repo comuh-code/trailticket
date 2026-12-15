@@ -165,6 +165,10 @@ pt-BR:
         required: "Escreva a resposta de fechamento: como o chamado foi resolvido."
         drag_blocked: Abra o chamado para escrever a resposta de fechamento.
         no_actor: "Não foi possível enviar a resposta de fechamento: config.current_actor não informou quem está fechando."
+      rating:
+        title: Avaliação
+        none: Sem avaliação
+        score: "%{score} de %{max}"
       reply:
         title: Responder
         body: Mensagem

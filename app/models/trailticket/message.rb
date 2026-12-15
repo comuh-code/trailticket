@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Trailticket::Message < Trailticket::ApplicationRecord
+  include Rating
+
   belongs_to :ticket, touch: true, inverse_of: :messages
   belongs_to :author, polymorphic: true
 

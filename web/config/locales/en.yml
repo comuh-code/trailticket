@@ -165,6 +165,10 @@ en:
         required: "Write the closing answer: how the ticket was solved."
         drag_blocked: Open the ticket to write the closing answer.
         no_actor: "Cannot send the closing answer: config.current_actor did not return who is closing."
+      rating:
+        title: Rating
+        none: Not rated
+        score: "%{score} of %{max}"
       reply:
         title: Reply
         body: Message

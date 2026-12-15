@@ -36,6 +36,8 @@ Trailticket.configure do |c|
   #                         "low" => { "high" => "normal", "medium" => "low", "low" => "low" } }
   # c.default_urgency   = "medium" # for tickets opened without an urgency
   # c.require_closing_message = true # closing needs an answer, saved as a public message
+  # c.ratings           = true # shows the 1 to 5 scores given to closing answers
+  # c.rating_expires_in = 30.days # how long after the answer it can be rated
 
   # SLA: deadlines per priority in business time, counted from the triage (needs triage).
   # c.business_hours = { days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }
