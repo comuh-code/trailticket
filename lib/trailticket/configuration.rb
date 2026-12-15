@@ -81,7 +81,13 @@ class Trailticket::Configuration
   # Entering a final status needs a closing answer: ticket.closing_message = "..." or
   # close!(by:, message:), saved as a public message with closing: true in the same
   # transaction (on_message_created runs for it). Default: false (the answer is optional).
-  attr_accessor :require_closing_message
+  #
+  # Ratings: whoever opened the ticket scores each closing answer from 1 to 5, with a comment.
+  # The gem stores and shows them; the page or e-mail that asks for the score is yours, with
+  # message.rating_token and Message.from_rating_token. Labels: trailticket.ratings.<score>.
+  # Default: nil (nothing about ratings is shown). A score cannot be changed once given, and
+  # the token expires rating_expires_in after the answer (default: 30.days).
+  attr_accessor :require_closing_message, :ratings, :rating_expires_in
 
   # Final columns of the board only show tickets closed in the last N days
   # (older ones stay in the list and search). nil shows them all.

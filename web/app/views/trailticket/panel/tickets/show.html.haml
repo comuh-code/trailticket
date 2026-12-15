@@ -93,6 +93,12 @@
                   %span.tt-badge{data: { tt_closing_badge: true }}= tt('timeline.closing')
                 %span.tt-muted= time_label(message.created_at)
               .tt-body= message.body
+              - if Trailticket.config.ratings && message.rating
+                .tt-rating{data: { tt_rating: true }}
+                  %span.tt-badge= "#{tt('rating.title')}: #{rating_label(message.rating)}"
+                  %span.tt-muted= time_label(message.rated_at)
+                  - if message.rating_comment.present?
+                    %p.tt-body= message.rating_comment
 
       = form_with url: ticket_messages_path(@ticket), method: :post,
                   class: 'tt-reply', id: 'reply', data: { tt_reply: true } do
@@ -160,3 +166,6 @@
           %dd= time_label(@ticket.closed_at)
           %dt= tt('fields.closed_by')
           %dd{data: { tt_closed_by: true }}= author_label(@ticket.closed_by)
+        - if Trailticket.config.ratings && (answer = last_closing_message(@messages))
+          %dt= tt('rating.title')
+          %dd{data: { tt_last_rating: true }}= answer.rating ? rating_label(answer.rating) : tt('rating.none')

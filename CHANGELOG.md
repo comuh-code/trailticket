@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0] - 2026-12-15
+
+### Added
+- Ratings: closing answers can be scored from 1 to 5 with a comment (`rating`, `rating_comment` and
+  `rated_at` on messages). With `config.ratings = true` the ticket page shows the score of the last
+  closing answer in the details and each one in the history. Labels:
+  `trailticket.ratings.<score>`. Off by default
+- `message.rating_token` and `Trailticket::Message.from_rating_token`, for the link your app
+  sends to ask for the score. Not exposed in the JSON API. The token expires
+  `config.rating_expires_in` after the answer (30 days by default)
+- A score cannot be changed once given: saving another one fails (`message.rated?`)
+
+### Upgrading
+- New migration, required before the app runs with 0.10.0 (rating columns on messages):
+  `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- Off by default: without changing the config, tickets work as in 0.9.0
+
 ## [0.9.0] - 2026-12-15
 
 ### Added
