@@ -33,6 +33,7 @@ module Trailticket::Panel::TimelineHelper
     when 'priority_changed'
       ['priority_changed', priority_label(event.from), priority_label(event.to)]
     when 'impact_changed' then ['impact_changed', level_label(event.from), level_label(event.to)]
+    when 'time_adjusted' then [event.action, *adjusted_durations(event)]
     else
       ['assignee_changed', referenced_label(event.from), referenced_label(event.to)]
     end

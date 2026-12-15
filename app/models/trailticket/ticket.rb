@@ -6,6 +6,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   include Triage
   include Sla
   include Closing
+  include TimeTracking
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES
   PRIORITIES = Trailticket::Configuration::PRIORITIES

@@ -95,6 +95,7 @@ en:
         assignee_changed_html: "<strong>%{actor}</strong> changed the assignee from %{from} to %{to}"
         archived_html: "<strong>%{actor}</strong> archived the ticket"
         unarchived_html: "<strong>%{actor}</strong> unarchived the ticket"
+        time_adjusted_html: "<strong>%{actor}</strong> changed the time spent from %{from} to %{to}"
       details:
         title: Triage
         save: Save
@@ -136,6 +137,17 @@ en:
         sort: Sort by
         sort_updated: Last updated
         sort_due: Deadline
+      time_spent:
+        title: Time spent
+        automatic: Automatic
+        adjustment: Adjusted by hand
+        no_adjustment: No adjustment
+        hint: "Business time in: %{statuses}."
+        hours: Hours
+        minutes: Minutes
+        save: Adjust time
+        adjust_hint: The new value replaces the previous adjustment and goes to the history.
+        invalid: "Enter a time greater than zero, with up to %{hours} hours and 59 minutes."
       archive:
         button: Archive
         unarchive: Unarchive

@@ -9,6 +9,7 @@ module Trailticket::ConfigurationValidation
     validate_triage!
     validate_time_zone!
     validate_sla!
+    validate_time_tracking!
     self
   end
 
@@ -67,6 +68,19 @@ module Trailticket::ConfigurationValidation
     return unless triage_target
 
     Trailticket::BusinessCalendar.span!(triage_target, name: 'triage_target')
+  end
+
+  def validate_time_tracking!
+    return unless time_tracking_statuses
+
+    unknown = time_tracking_statuses - (statuses - final_statuses)
+    if time_tracking_statuses.empty? || unknown.any?
+      raise ArgumentError, 'Trailticket: time_tracking_statuses must be some of ' \
+                           "#{(statuses - final_statuses).join(', ')} (nil to turn it off)"
+    end
+    return if business_hours
+
+    raise ArgumentError, 'Trailticket: time_tracking_statuses needs business_hours'
   end
 
   def validate_business_hours!

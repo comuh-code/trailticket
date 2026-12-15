@@ -363,6 +363,7 @@ body.tt { margin: 0; }
 .tt-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tt-panel > .tt-body { font: 400 18px/28px var(--tt-font); }
 .tt-details-form .tt-button { align-self: flex-start; }
+.tt-time-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tt-triage-hint {
   display: flex; gap: 12px; margin: 0; padding: 16px; border-radius: var(--tt-radius);
   background: var(--tt-warning-soft); color: var(--tt-warning-text); font: 400 14px/20px var(--tt-font);

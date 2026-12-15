@@ -42,6 +42,7 @@ Trailticket.configure do |c|
   # c.holidays       = ["2026-12-25"] # or ->(date) { Holidays.on(date, :br).any? }
   # c.sla            = { "high" => { minutes: 180 }, "normal" => { days: 1 }, "low" => { days: 2 } }
   # c.triage_target  = { minutes: 30 } # goal for the business time until triage
+  # c.time_tracking_statuses = %w[in_progress] # business time spent, with a manual adjustment
   # Tickets triaged before: bin/rails trailticket:backfill_due_at
 
   # Web interface (mount Trailticket::Web). Denies everyone until configured.

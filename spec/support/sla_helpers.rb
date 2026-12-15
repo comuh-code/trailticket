@@ -13,6 +13,13 @@ module SlaHelpers
     )
   end
 
+  def use_time_tracking(statuses: %w[in_progress], holidays: nil)
+    allow(Trailticket.config).to receive_messages(
+      time_zone: ZONE, business_hours: WORKWEEK, holidays: holidays,
+      time_tracking_statuses: statuses
+    )
+  end
+
   def local(text)
     Time.find_zone!(ZONE).parse(text)
   end
