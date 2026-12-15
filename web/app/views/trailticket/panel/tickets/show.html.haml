@@ -115,6 +115,10 @@
     - if sla?
       = render 'trailticket/panel/tickets/sla', ticket: @ticket
 
+    - if time_tracking?
+      = render 'trailticket/panel/tickets/time_spent', ticket: @ticket, events: @events,
+                fields: @time_adjustment || Trailticket::Panel::TimeAdjustment.from_minutes(@ticket.adjusted_minutes)
+
     .tt-panel
       %h2= tt('ticket.details')
       %dl.tt-details

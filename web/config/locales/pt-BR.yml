@@ -95,6 +95,7 @@ pt-BR:
         assignee_changed_html: "<strong>%{actor}</strong> mudou o responsável de %{from} para %{to}"
         archived_html: "<strong>%{actor}</strong> arquivou o chamado"
         unarchived_html: "<strong>%{actor}</strong> desarquivou o chamado"
+        time_adjusted_html: "<strong>%{actor}</strong> ajustou o tempo gasto de %{from} para %{to}"
       details:
         title: Triagem
         save: Salvar
@@ -136,6 +137,17 @@ pt-BR:
         sort: Ordenar por
         sort_updated: Última atualização
         sort_due: Prazo
+      time_spent:
+        title: Tempo gasto
+        automatic: Automático
+        adjustment: Ajuste manual
+        no_adjustment: Sem ajuste
+        hint: "Tempo útil em: %{statuses}."
+        hours: Horas
+        minutes: Minutos
+        save: Ajustar tempo
+        adjust_hint: O novo valor substitui o ajuste anterior e fica no histórico.
+        invalid: "Informe um tempo maior que zero, com até %{hours} horas e 59 minutos."
       archive:
         button: Arquivar
         unarchive: Desarquivar

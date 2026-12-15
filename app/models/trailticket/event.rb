@@ -2,7 +2,7 @@
 
 class Trailticket::Event < Trailticket::ApplicationRecord
   ACTIONS = %w[status_changed priority_changed impact_changed assignee_changed archived
-               unarchived].freeze
+               unarchived time_adjusted].freeze
 
   belongs_to :ticket, inverse_of: :events
   belongs_to :actor, polymorphic: true, optional: true

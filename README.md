@@ -77,10 +77,11 @@ end
 | `priority_matrix` | `nil` (off) | `{ impact => { urgency => priority } }` with the 9 `low`/`medium`/`high` combinations. Managers set the impact, the priority is computed. Needs `triage` |
 | `default_urgency` | `nil` | Urgency the matrix uses for tickets without one; without it they cannot be triaged |
 | `time_zone` | `nil` | Zone the panel shows times in and business hours are counted in: `"America/Sao_Paulo"` or `-> { ... }` |
-| `business_hours` | `nil` (off) | `{ days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }`, in `time_zone`. Needed by `sla` and `triage_target` |
+| `business_hours` | `nil` (off) | `{ days: %i[mon tue wed thu fri], opens: "09:00", closes: "18:00" }`, in `time_zone`. Needed by `sla`, `triage_target` and `time_tracking_statuses` |
 | `holidays` | `nil` | Days off: a list of dates (`Date` or `"YYYY-MM-DD"`) or `->(date) { bool }` / `->(date, ticket) { bool }` |
 | `sla` | `nil` (off) | `{ priority => { minutes: n } \| { hours: n } \| { days: n } }`, business time from triage, stored in `due_at`. Needs `triage` and `business_hours` |
 | `triage_target` | `nil` | `{ minutes: n }` (or `hours`/`days`): goal for the business time until triage |
+| `time_tracking_statuses` | `nil` (off) | Statuses where the team works on the ticket, e.g. `%w[in_progress]`: the panel shows the business time spent in them and a manual adjustment. Needs `business_hours` |
 | `require_closing_message` | `false` | Entering a final status needs a closing answer, saved as a public message with `closing: true` |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
@@ -351,6 +352,16 @@ works under a CSP without `unsafe-inline`.
   get a deadline with `bin/rails trailticket:backfill_due_at` (safe to run again). Not covered:
   breaks inside the day (lunch), shifts that cross midnight, different hours per weekday, and
   pausing the clock while a ticket waits on the user.
+- **Time spent** (`c.time_tracking_statuses`): the ticket page shows the business time the ticket
+  spent in those statuses, added up from the history (a reopened ticket keeps adding; one still
+  there counts until now), and a form to enter the time by hand. The adjustment never replaces the
+  automatic time: both are shown, with who adjusted it and when, and every change goes to the
+  history. Needs `c.business_hours`, but not the SLA.
+  ```ruby
+  c.time_tracking_statuses = %w[in_progress]
+  ```
+  In your code: `ticket.time_spent_seconds` and `ticket.adjusted_minutes`. Neither is in the JSON
+  API, which the ticket's author can read. Status moves made before 0.3.0 (no history) don't count.
 - **Priority and assignee** can be set on the ticket page (assignees come from
   `config.assignees`, or just yourself). Both go to the history, and the ticket page shows who
   set the current assignee. The list has an assignee column and filter (anyone, assigned to me,
@@ -460,7 +471,7 @@ bump its tag. To release:
    (0.3.0 adds `trailticket_events`, for the ticket history; 0.4.0 adds `archived_at`;
    0.5.0 makes `priority` nullable and adds `suggested_priority`; 0.7.0 adds `category`,
    `urgency`, `impact`, `triaged_at` and `triaged_by` to tickets and `closing` to messages;
-   0.8.0 adds `due_at`).
+   0.8.0 adds `due_at`; 0.9.0 adds `adjusted_minutes`).
    **Don't skip `install:migrations`**: updating the gem does not copy its migrations, so the app
    does not even see them as pending — and the board, the list and ticket updates fail until
    they run. Commit the copied migrations with the tag bump.

@@ -33,5 +33,7 @@ Trailticket.configure do |c|
     c.initial_status = 'em_analise'
     c.final_statuses = %w[resolvido cancelado]
     c.triage         = true
+    c.business_hours = { days: %i[mon tue wed thu fri], opens: '09:00', closes: '18:00' }
+    c.time_tracking_statuses = %w[em_execucao]
   end
 end

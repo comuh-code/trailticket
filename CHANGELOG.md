@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0] - 2026-12-15
+
+### Added
+- Time spent: `config.time_tracking_statuses` (e.g. `%w[in_progress]`) shows on the ticket page the
+  business time spent in those statuses, added up from the history. Needs `config.business_hours`.
+  Off by default
+- Manual adjustment of the time spent, in hours and minutes, on the ticket page. Stored in the new
+  `adjusted_minutes` column and shown next to the automatic time with who set it and when; every
+  change is recorded in the history (`time_adjusted`)
+- `ticket.time_spent_seconds` and `ticket.adjusted_minutes`, not exposed in the JSON API
+
+### Upgrading
+- New migration, required before the app runs with 0.9.0 (`adjusted_minutes` on tickets):
+  `bin/rails trailticket:install:migrations && bin/rails db:migrate`
+- Off by default: without changing the config, tickets work as in 0.8.0
+
 ## [0.8.0] - 2026-12-14
 
 ### Added

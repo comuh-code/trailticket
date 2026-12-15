@@ -104,7 +104,7 @@ class Trailticket::Configuration
   attr_accessor :priority_matrix, :default_urgency
 
   # --- Time and service level (SLA) -----------------------------------------
-  # time_zone, business_hours, holidays, sla and triage_target live in
+  # time_zone, business_hours, holidays, sla, triage_target and time_tracking_statuses live in
   # lib/trailticket/service_level_configuration.rb.
 
   # --- Web interface (Trailticket::Web) --------------------------------------

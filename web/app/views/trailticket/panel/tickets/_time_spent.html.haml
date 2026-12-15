@@ -1,0 +1,27 @@
+= form_with url: ticket_time_path(ticket), method: :patch,
+            class: 'tt-panel tt-details-form', data: { tt_time: true } do
+  %h2= tt('time_spent.title')
+  %dl.tt-details
+    %dt= tt('time_spent.automatic')
+    %dd{data: { tt_time_spent: true }}= business_duration(ticket.time_spent_seconds)
+    %dt= tt('time_spent.adjustment')
+    %dd{data: { tt_time_adjustment: true }}
+      - if ticket.adjusted_minutes
+        = adjusted_duration(ticket.adjusted_minutes)
+        - if (adjustment = last_time_adjustment(events))
+          %span.tt-assigned-by
+            = tt('assigned_by', actor: adjustment.actor ? author_label(adjustment.actor) : tt('timeline.someone'))
+            ·
+            = time_label(adjustment.created_at)
+      - else
+        = tt('time_spent.no_adjustment')
+  %p.tt-muted.tt-hint= time_spent_hint
+  .tt-time-fields
+    %label.tt-field
+      %span= tt('time_spent.hours')
+      %input{type: 'number', name: 'hours', min: 0, max: Trailticket::Panel::TimeAdjustment::MAX_HOURS, value: fields.hours}
+    %label.tt-field
+      %span= tt('time_spent.minutes')
+      %input{type: 'number', name: 'minutes', min: 0, max: 59, value: fields.minutes}
+  %p.tt-muted.tt-hint= tt('time_spent.adjust_hint')
+  %button.tt-button{type: 'submit'}= tt('time_spent.save')
