@@ -67,7 +67,7 @@ end
 | `assignees` | `nil` | `-> { relation }` who can be assigned; without it, only yourself |
 | `user_json` | id + name | `->(user)` how users appear in the API — keep it minimal |
 | `parent_controller` | `"ApplicationController"` | Use `"ActionController::API"` in API-only apps |
-| `access_denied` | 403 JSON | Block run when access is denied |
+| `access_denied` | 403 JSON | Block run when access is denied. If it renders nothing, the 403 JSON is sent |
 | `statuses` | `open in_progress waiting closed` | Ordered statuses (and board columns) |
 | `initial_status` | first of `statuses` | Status of new tickets |
 | `final_statuses` | last of `statuses` | One or more "done" statuses: entering one fills `closed_at`/`closed_by` |
@@ -86,9 +86,10 @@ end
 | `ratings` | `nil` (off) | Shows on the ticket page the 1 to 5 score given to each closing answer. See *Ratings* below |
 | `rating_expires_in` | `30.days` | How long after the closing answer its rating token works |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
-| `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, otp, pin | Extra names to mask, on top of `filter_parameters` |
+| `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, authorization, jwt, signature, api_key, and exactly otp, pin, code or session_id | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
 | `max_trail_entries` / `max_fields` / `max_errors` / `max_value_length` | 50 / 100 / 20 / 500 | Limits applied on the server |
+| `max_body_length` | 20,000 | Characters in a ticket's or message's text; longer ones are invalid |
 | `max_screenshot_bytes` | 5 MB | |
 | `screenshot_content_types` | png, jpeg, webp | Content is checked against the type |
 
@@ -124,6 +125,7 @@ import { domToJpeg } from "modern-screenshot"
 Trailticket.start({
   endpoint: "/trailticket",
   screenshot: Trailticket.domScreenshot(domToJpeg),
+  owner: currentUserId, // drops the trail another user left in the same tab
 })
 
 // When the user clicks "Report a problem" — BEFORE opening your form,
@@ -149,7 +151,9 @@ What is captured:
 
 **Privacy.** Values are masked when the field is a password, its name/id/label/autocomplete
 matches `sensitive` (client) or `sensitive_fields` + `filter_parameters` (server), or it sits
-inside `[data-trailticket-mask]`. Sensitive query params are masked in every URL.
+inside `[data-trailticket-mask]`. Sensitive params are masked in
+every URL (query and fragment) and in error messages, and `user:password@` is removed.
+Other text, such as the label of what was clicked, is kept: mask what is private.
 Mark your report form with `data-trailticket-ignore` so it isn't recorded at all.
 
 ```html
@@ -181,14 +185,14 @@ Requests send the `csrf-token` meta tag and cookies, so they work with a normal 
 ## JSON API
 
 All responses are JSON. Errors: `403 {"error":"forbidden"}`, `404 {"error":"not_found"}`,
-`422 {"errors":{"title":["can't be blank"]}}`.
+`422 {"errors":{"title":["can't be blank"]}}`, `400 {"error":"bad_request"}`.
 
 | Method | Path | |
 | --- | --- | --- |
 | GET | `/me` | Current user, permissions, statuses, priorities (the ones in `config.priorities`), categories (`null` when off), assignees (managers) |
 | GET | `/tickets?status=active\|all\|open\|...&category=&page=&per=` | List (`active` by default, max 100 per page; `category` only with `config.categories`) |
 | POST | `/tickets` | `{ ticket: { title, body, priority, category, urgency, context, screenshot } }` — screenshot as data URL or multipart file |
-| GET | `/tickets/:id` | Ticket with context and messages |
+| GET | `/tickets/:id` | Ticket with context and messages. Your `metadata` is only in the context managers get |
 | PATCH | `/tickets/:id` | `{ ticket: { status, priority, impact, assignee_id, closing_message } }` — managers (`impact` only with `priority_matrix`, which replaces `priority`) |
 | POST | `/tickets/:id/close`, `/tickets/:id/reopen` | Managers. `close` takes `{ message }`, the closing answer |
 | POST | `/tickets/:id/messages` | `{ message: { body, internal } }` |
@@ -217,7 +221,7 @@ Trailticket::TicketPolicy.new(current_admin, ticket).manage?
 
 `metadata` is trusted server data: it skips the sanitizer and is merged into `ticket.context`
 with string keys. It cannot use the reserved keys `page`, `trail`, `fields` or `errors`
-(raises `ArgumentError`).
+(raises `ArgumentError`). In the JSON API only managers see it.
 
 To clean a URL the same way the server does:
 
@@ -400,7 +404,7 @@ works under a CSP without `unsafe-inline`.
   ```ruby
   token = message.rating_token                              # in the closing e-mail
   message = Trailticket::Message.from_rating_token(token) # nil when not valid or expired
-  message.update(rating: 4, rating_comment: "Quick answer")  # false outside 1..5 or if rated
+  message.update(rating: 4, rating_comment: "Quick answer")  # false outside 1..5, if rated, or with a comment over 2,000 characters
   ```
   Don't save on the link's `GET`: e-mail scanners open links. Name the scores in
   `trailticket.ratings.1` to `.5` (default: the number). Not in the JSON API.

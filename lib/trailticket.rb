@@ -8,6 +8,9 @@ module Trailticket
 
   module Generators; end
 
+  # PostgreSQL refuses them, so they would fail the request.
+  STRIP_NULL_BYTES = ->(text) { text.scrub.delete("\u0000") }
+
   class << self
     def config
       @config ||= Configuration.new
@@ -44,6 +47,7 @@ end
 
 require 'trailticket/business_calendar'
 require 'trailticket/configuration'
+require 'trailticket/masking'
 require 'trailticket/context_sanitizer'
 require 'trailticket/screenshot_decoder'
 require 'trailticket/engine'

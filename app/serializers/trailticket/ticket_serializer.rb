@@ -17,7 +17,7 @@ class Trailticket::TicketSerializer
     json = attributes
     return json unless @details
 
-    json.merge(context: @ticket.context, messages: messages.map { |message| message_json(message) })
+    json.merge(context: context, messages: messages.map { |message| message_json(message) })
   end
 
   def self.user(user)
@@ -43,6 +43,12 @@ class Trailticket::TicketSerializer
     TIMES.each { |name| json[name] = @ticket.public_send(name)&.iso8601 }
     json.merge(screenshot_url: (@screenshot_url if @ticket.screenshot?),
                permissions: { reply: @policy.reply?, manage: @policy.manage? })
+  end
+
+  # The app's metadata may be internal, so only managers get it.
+  def context
+    context = @ticket.context.to_h
+    @policy.manage? ? context : context.slice(*Trailticket::OpenTicket::RESERVED_CONTEXT_KEYS)
   end
 
   def user(record) = self.class.user(record)

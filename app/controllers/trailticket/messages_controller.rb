@@ -6,8 +6,7 @@ class Trailticket::MessagesController < Trailticket::ApplicationController
     policy = ticket_policy(ticket)
     return trailticket_deny! unless policy.reply?
 
-    message = ticket.messages.new(body: params.dig(:message, :body), author: ticket_user,
-                                  internal: policy.manage? && internal_param?)
+    message = build_message(ticket, policy)
 
     if message.save
       render json: Trailticket::TicketSerializer.message(message), status: :created
@@ -18,7 +17,13 @@ class Trailticket::MessagesController < Trailticket::ApplicationController
 
   private
 
-  def internal_param?
-    ActiveModel::Type::Boolean.new.cast(params.dig(:message, :internal)) == true
+  def build_message(ticket, policy)
+    attrs = required_object(:message)
+    ticket.messages.new(body: attrs[:body], author: ticket_user,
+                        internal: policy.manage? && internal?(attrs))
+  end
+
+  def internal?(attrs)
+    ActiveModel::Type::Boolean.new.cast(attrs[:internal]) == true
   end
 end
