@@ -96,6 +96,8 @@ en:
         archived_html: "<strong>%{actor}</strong> archived the ticket"
         unarchived_html: "<strong>%{actor}</strong> unarchived the ticket"
         time_adjusted_html: "<strong>%{actor}</strong> changed the time spent from %{from} to %{to}"
+        triage_overdue_html: "<strong>Alert</strong>: triage over the target"
+        due_soon_alerted_html: "<strong>Alert</strong>: deadline coming up"
       details:
         title: Triage
         save: Save

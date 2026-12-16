@@ -10,6 +10,7 @@ module Trailticket::ConfigurationValidation
     validate_time_zone!
     validate_sla!
     validate_time_tracking!
+    validate_alerts!
     self
   end
 

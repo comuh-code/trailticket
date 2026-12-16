@@ -96,6 +96,8 @@ pt-BR:
         archived_html: "<strong>%{actor}</strong> arquivou o chamado"
         unarchived_html: "<strong>%{actor}</strong> desarquivou o chamado"
         time_adjusted_html: "<strong>%{actor}</strong> ajustou o tempo gasto de %{from} para %{to}"
+        triage_overdue_html: "<strong>Alerta</strong>: triagem acima da meta"
+        due_soon_alerted_html: "<strong>Alerta</strong>: prazo perto de vencer"
       details:
         title: Triagem
         save: Salvar

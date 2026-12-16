@@ -64,6 +64,11 @@ Trailticket.configure do |c|
   # c.on_status_changed  = ->(ticket, from, to, actor) { }
   # c.on_triaged         = ->(ticket, actor) { }  # once, on the first priority (triage on)
 
+  # Alerts, once per ticket. Run Trailticket::Ticket.run_alerts every minute (cron or job).
+  # c.due_soon_notice   = { minutes: 60 }  # business time before the deadline
+  # c.on_triage_overdue = ->(ticket) { }   # over triage_target and still without a priority
+  # c.on_due_soon       = ->(ticket) { }   # due_soon_notice before due_at
+
   # Context capture. Rails' filter_parameters are always applied too.
   # c.sensitive_fields += %w[birth_date]
   # c.capture_field_values = false   # keep only which fields were filled

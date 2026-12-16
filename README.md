@@ -86,6 +86,8 @@ end
 | `ratings` | `nil` (off) | Shows on the ticket page the 1 to 5 score given to each closing answer. See *Ratings* below |
 | `rating_expires_in` | `30.days` | How long after the closing answer its rating token works |
 | `on_ticket_created`, `on_message_created`, `on_status_changed`, `on_triaged` | `nil` | Hooks, run after commit. `on_triaged` gets `(ticket, actor)`, once per ticket |
+| `on_triage_overdue`, `on_due_soon` | `nil` (off) | Alert hooks, `->(ticket)`, once per ticket. See *Alerts* below |
+| `due_soon_notice` | `nil` | `{ minutes: n }` (or `hours`/`days`): business time before the deadline when `on_due_soon` runs |
 | `sensitive_fields` | pass, secret, token, card, cvv, cvc, cpf, cnpj, ssn, iban, authorization, jwt, signature, api_key, and exactly otp, pin, code or session_id | Extra names to mask, on top of `filter_parameters` |
 | `capture_field_values` | `true` | `false` keeps only *which* fields were filled |
 | `max_trail_entries` / `max_fields` / `max_errors` / `max_value_length` | 50 / 100 / 20 / 500 | Limits applied on the server |
@@ -358,6 +360,20 @@ works under a CSP without `unsafe-inline`.
   get a deadline with `bin/rails trailticket:backfill_due_at` (safe to run again). Not covered:
   breaks inside the day (lunch), shifts that cross midnight, different hours per weekday, and
   pausing the clock while a ticket waits on the user.
+- **Alerts** (`c.on_triage_overdue`, `c.on_due_soon`): the gem finds the tickets that went over
+  `c.triage_target` without a priority and the ones that reach their deadline within
+  `c.due_soon_notice`, and runs your hook once per ticket. The hook chooses the channel: Slack,
+  Discord, e-mail or several.
+  ```ruby
+  c.due_soon_notice   = { minutes: 60 }
+  c.on_triage_overdue = ->(ticket) { TriageAlertJob.perform_later(ticket.id) }
+  c.on_due_soon       = ->(ticket) { DeadlineAlertJob.perform_later(ticket.id) }
+  ```
+  Nothing runs by itself: call `Trailticket::Ticket.run_alerts` (or
+  `bin/rails trailticket:run_alerts`) every minute from your scheduler. Each alert goes to the
+  ticket's history. If the hook raises, the alert is not recorded and is tried again on the next
+  run, so enqueue a job in it instead of calling the service directly. A deadline that has already
+  passed is not alerted, and a new deadline does not alert again.
 - **Time spent** (`c.time_tracking_statuses`): the ticket page shows the business time the ticket
   spent in those statuses, added up from the history (a reopened ticket keeps adding; one still
   there counts until now), and a form to enter the time by hand. The adjustment never replaces the

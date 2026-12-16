@@ -29,13 +29,13 @@ module Trailticket::Panel::TimelineHelper
   def event_parts(event)
     case event.action
     when 'status_changed' then status_event_parts(event)
-    when 'archived', 'unarchived' then [event.action, nil, nil]
     when 'priority_changed'
       ['priority_changed', priority_label(event.from), priority_label(event.to)]
     when 'impact_changed' then ['impact_changed', level_label(event.from), level_label(event.to)]
     when 'time_adjusted' then [event.action, *adjusted_durations(event)]
-    else
+    when 'assignee_changed'
       ['assignee_changed', referenced_label(event.from), referenced_label(event.to)]
+    else [event.action, nil, nil]
     end
   end
 
