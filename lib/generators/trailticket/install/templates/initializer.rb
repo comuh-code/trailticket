@@ -67,5 +67,6 @@ Trailticket.configure do |c|
   # Context capture. Rails' filter_parameters are always applied too.
   # c.sensitive_fields += %w[birth_date]
   # c.capture_field_values = false   # keep only which fields were filled
+  # c.max_body_length = 20_000       # text of tickets and messages
   # c.max_screenshot_bytes = 5.megabytes
 end

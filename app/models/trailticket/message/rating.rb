@@ -6,10 +6,14 @@ module Trailticket::Message::Rating
   SCORES = (1..5)
   TOKEN_PURPOSE = :trailticket_rating
   DEFAULT_EXPIRATION = 30.days
+  MAX_COMMENT_LENGTH = 2_000
 
   included do
     validates :rating, inclusion: { in: SCORES }, allow_nil: true
-    validate :only_closing_is_rated, if: :rating
+    validates :rating_comment, length: { maximum: MAX_COMMENT_LENGTH },
+                               if: :will_save_change_to_rating_comment?
+    validate :only_closing_is_rated, if: :rating_changing?
+    normalizes :rating_comment, with: Trailticket::STRIP_NULL_BYTES
     validate :rated_only_once, if: -> { rated? && rating_changing? }
 
     before_update :keep_first_rating, if: :rating_changing?
@@ -54,7 +58,9 @@ module Trailticket::Message::Rating
   end
 
   def only_closing_is_rated
-    errors.add(:rating, :not_closing, message: 'is only for a closing answer') unless closing
+    return if closing || (rating.nil? && rating_comment.blank?)
+
+    errors.add(:rating, :not_closing, message: 'is only for a closing answer')
   end
 
   def stamp_rating

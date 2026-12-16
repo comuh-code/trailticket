@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Trailticket::Ticket < Trailticket::ApplicationRecord
+  include Trailticket::LimitedBody
   include Archiving
   include History
   include Triage
@@ -29,7 +30,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
        default: -> { Trailticket.config.triage ? nil : 'normal' }
 
   validates :title, presence: true, length: { maximum: 200 }
-  validates :body, presence: true
+  normalizes :title, with: Trailticket::STRIP_NULL_BYTES
   validates :status, inclusion: { in: ->(_ticket) { Trailticket.config.statuses } }
   validates :suggested_priority, inclusion: { in: PRIORITIES }, allow_nil: true
   validates :category, inclusion: { in: ->(_ticket) { Array(Trailticket.config.categories) } },

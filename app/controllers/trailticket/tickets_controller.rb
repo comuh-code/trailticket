@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Trailticket::TicketsController < Trailticket::ApplicationController
+  MAX_PAGE = 100_000
   MAX_PER_PAGE = 100
 
   before_action :set_ticket, only: %i[show update close reopen screenshot]
@@ -33,7 +34,7 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def update
-    attrs = params.require(:ticket).permit(:assignee_id, *updatable_fields)
+    attrs = required_object(:ticket).permit(:assignee_id, *updatable_fields)
     @ticket.assign_attributes(attrs.except(:assignee_id))
     if attrs.key?(:assignee_id)
       @ticket.assignee = find_assignee(attrs[:assignee_id])
@@ -60,10 +61,7 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   def screenshot
     return head(:not_found) unless @ticket.screenshot?
 
-    blob = @ticket.screenshot.blob
-    response.headers['Cache-Control'] = 'private, max-age=300'
-    send_data blob.download, type: blob.content_type, disposition: 'inline',
-                             filename: blob.filename.to_s
+    send_screenshot(@ticket.screenshot.blob)
   end
 
   private
@@ -73,7 +71,8 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def pagination
-    [[params[:page].to_i, 1].max, (params[:per].presence || 25).to_i.clamp(1, MAX_PER_PAGE)]
+    page, per = [params[:page], params[:per].presence || 25].map { |value| value.to_s.to_i }
+    [page.clamp(1, MAX_PAGE), per.clamp(1, MAX_PER_PAGE)]
   end
 
   def list_filters
@@ -93,7 +92,7 @@ class Trailticket::TicketsController < Trailticket::ApplicationController
   end
 
   def new_ticket_attributes
-    attrs = params.require(:ticket)
+    attrs = required_object(:ticket)
     fields = %i[title body priority context screenshot category urgency]
              .index_with { |key| attrs[key] }
     fields.merge(author: ticket_user, user_agent: request.user_agent)

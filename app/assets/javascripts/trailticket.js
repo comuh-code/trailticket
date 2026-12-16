@@ -18,6 +18,7 @@
 // and anything that must never leave the browser with data-trailticket-mask.
 
 const TRAIL_KEY = "trailticket:trail"
+const OWNER_KEY = "trailticket:owner"
 const MASK = "[FILTERED]"
 
 const DEFAULTS = {
@@ -28,12 +29,13 @@ const DEFAULTS = {
   maxValueLength: 200,
   captureValues: true,
   // Matched against field names, ids, labels, autocomplete and query params. Do not use the g flag.
-  sensitive: /pass|secret|token|card|cvv|cvc|cpf|cnpj|ssn|iban|^otp$|^pin$|cc-|one-time-code/i,
+  sensitive: /pass|secret|token|card|cvv|cvc|cpf|cnpj|ssn|iban|authorization|jwt|signature|api[-_]?key|^otp$|^pin$|^code$|^session[-_]?id$|cc-|one-time-code/i,
   ignoreSelector: "[data-trailticket-ignore]",
   maskSelector: "[data-trailticket-mask], [data-no-capture]",
   screenshot: null, // async (element) => dataURL
   screenshotElement: () => document.body,
   headers: {},
+  owner: null, // id of the signed-in user: the trail of another user in the same tab is dropped
 }
 
 const state = { started: false, options: { ...DEFAULTS }, errors: [] }
@@ -42,6 +44,7 @@ const state = { started: false, options: { ...DEFAULTS }, errors: [] }
 
 export function start(options = {}) {
   state.options = { ...DEFAULTS, ...options }
+  dropTrailOfAnotherOwner()
   if (state.started) return
   state.started = true
 
@@ -208,6 +211,15 @@ function writeTrail(trail) {
   safe(() => storage()?.setItem(TRAIL_KEY, JSON.stringify(trail)))
 }
 
+// sessionStorage outlives a sign-out, so without this the next user would send it.
+function dropTrailOfAnotherOwner() {
+  if (state.options.owner == null) return
+  const owner = String(state.options.owner)
+  if (safe(() => storage()?.getItem(OWNER_KEY), null) === owner) return
+  clearTrail()
+  safe(() => storage()?.setItem(OWNER_KEY, owner))
+}
+
 // --- Fields ------------------------------------------------------------------
 
 function captureFields(root = document) {
@@ -297,10 +309,18 @@ function cleanUrl(href) {
     for (const key of Array.from(url.searchParams.keys())) {
       if (state.options.sensitive.test(key)) url.searchParams.set(key, MASK)
     }
+    url.username = ""
+    url.password = ""
+    if (url.hash.includes("=")) url.hash = maskPairs(url.hash.slice(1))
     return url.toString()
   } catch {
-    return String(href).split("?")[0]
+    return String(href).split(/[?#]/)[0]
   }
+}
+
+function maskPairs(text) {
+  return text.replace(/([^?&=/]+)=([^&]*)/g, (pair, name) =>
+    state.options.sensitive.test(name) ? `${name}=${MASK}` : pair)
 }
 
 function base() {

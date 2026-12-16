@@ -4,7 +4,8 @@ require 'uri'
 require 'json'
 
 class Trailticket::ContextSanitizer
-  MASK = '[FILTERED]'
+  include Trailticket::Masking
+
   PAGE_KEYS = %w[url referrer title user_agent language timezone viewport screen
                  captured_at].freeze
   TRAIL_KEYS = %w[type at url label].freeze
@@ -36,24 +37,6 @@ class Trailticket::ContextSanitizer
     }.compact_blank
   end
 
-  def sensitive?(name)
-    return false if name.blank?
-
-    filter.filter(name.to_s => 'x').values.first == MASK
-  end
-
-  def clean_url(value)
-    url = value.to_s
-    uri = URI.parse(url)
-    return url if uri.query.blank?
-
-    params = URI.decode_www_form(uri.query).map { |key, val| [key, sensitive?(key) ? MASK : val] }
-    uri.query = URI.encode_www_form(params)
-    uri.to_s
-  rescue URI::Error, ArgumentError
-    url.sub(/\?.*\z/m, "?#{MASK}")
-  end
-
   private
 
   def page
@@ -73,8 +56,9 @@ class Trailticket::ContextSanitizer
     hash.slice(*keys).each_with_object({}) do |(key, value), out|
       next unless scalar?(value)
 
-      value = clean_url(value) if URL_KEYS.include?(key)
-      out[key] = truncate(value, max_length(key))
+      max = max_length(key)
+      value = URL_KEYS.include?(key) ? clean_url(value) : clean_text(value, max)
+      out[key] = truncate(value, max)
     end
   end
 
@@ -110,15 +94,8 @@ class Trailticket::ContextSanitizer
   end
 
   def truncate(value, max)
-    string = value.to_s
+    string = clean_string(value)
     string.length > max ? "#{string[0, max]}…" : string
-  end
-
-  def filter
-    @filter ||= begin
-      rails = defined?(Rails) && Rails.application ? Rails.application.config.filter_parameters : []
-      ActiveSupport::ParameterFilter.new(rails + Array(@config.sensitive_fields), mask: MASK)
-    end
   end
 
   def normalize(raw)

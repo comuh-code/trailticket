@@ -11,11 +11,26 @@
   sends to ask for the score. Not exposed in the JSON API. The token expires
   `config.rating_expires_in` after the answer (30 days by default)
 - A score cannot be changed once given: saving another one fails (`message.rated?`)
+- `owner` option in the JS collector: drops the trail another user left in the same tab
+- `config.max_body_length` (20,000 characters) for the text of tickets and messages. Rating
+  comments take up to 2,000
+
+### Security
+- A `config.access_denied` handler that rendered nothing let the denied action run. The 403 JSON
+  is now sent in that case
+- Sensitive params are also masked in URL fragments and in error messages and stacks, and
+  `user:password@` is removed from URLs
+- `authorization`, `jwt`, `signature`, `api_key`, `code` and `session_id` are masked by default
+- The JSON API returns the app's `metadata` only to managers, not to the ticket's author
+- Malformed params in the JSON API get a 400 instead of a 500, and null bytes are removed
 
 ### Upgrading
 - New migration, required before the app runs with 0.10.0 (rating columns on messages):
   `bin/rails trailticket:install:migrations && bin/rails db:migrate`
-- Off by default: without changing the config, tickets work as in 0.9.0
+- Ratings are off by default
+- If your screens read your `metadata` from the JSON API as the ticket's author, send it another way
+- Texts over `config.max_body_length` are now invalid (existing ones are left alone)
+- Pass `owner` to `Trailticket.start` to separate users who share a tab
 
 ## [0.9.0] - 2026-12-15
 

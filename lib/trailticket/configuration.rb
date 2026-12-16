@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require 'trailticket/capture_configuration'
 require 'trailticket/configuration_validation'
 require 'trailticket/service_level_configuration'
 
 class Trailticket::Configuration
   include Trailticket::ConfigurationValidation
   include Trailticket::ServiceLevelConfiguration
+  include Trailticket::CaptureConfiguration
 
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
   PRIORITIES = %w[low normal high urgent].freeze
@@ -140,21 +142,7 @@ class Trailticket::Configuration
   # whoever develops the panel's look, not for the people handling tickets. Default: off.
   attr_accessor :web_design_system
 
-  # --- Context capture -----------------------------------------------------
-
-  # Extra field/param names to mask, on top of Rails' filter_parameters.
-  # Strings match as substrings, like filter_parameters.
-  attr_accessor :sensitive_fields
-
-  # Store the values of filled-in fields (sensitive ones are always masked).
-  # When false, only which fields were filled is kept.
-  attr_accessor :capture_field_values
-
-  # Limits applied on the server.
-  attr_accessor :max_trail_entries, :max_fields, :max_errors, :max_value_length
-
-  # Screenshot limits.
-  attr_accessor :max_screenshot_bytes, :screenshot_content_types
+  # --- Context capture: see lib/trailticket/capture_configuration.rb.
 
   def initialize
     user_defaults
@@ -217,17 +205,5 @@ class Trailticket::Configuration
     @web_theme = 'auto'
     @web_stylesheet = nil
     @web_design_system = false
-  end
-
-  def capture_defaults
-    @sensitive_fields = %w[pass secret token card cvv cvc cpf cnpj ssn iban] +
-                        [/\Aotp\z/i, /\Apin\z/i]
-    @capture_field_values = true
-    @max_trail_entries = 50
-    @max_fields = 100
-    @max_errors = 20
-    @max_value_length = 500
-    @max_screenshot_bytes = 5 * 1024 * 1024
-    @screenshot_content_types = %w[image/png image/jpeg image/webp]
   end
 end

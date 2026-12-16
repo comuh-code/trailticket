@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 class Trailticket::Message < Trailticket::ApplicationRecord
+  include Trailticket::LimitedBody
   include Rating
 
   belongs_to :ticket, touch: true, inverse_of: :messages
   belongs_to :author, polymorphic: true
 
-  validates :body, presence: true
   validate :closing_is_public
 
   scope :public_only, -> { where(internal: false) }
