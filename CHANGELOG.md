@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.0] - 2026-12-16
+
+### Added
+- Alerts: `config.on_triage_overdue` runs when a ticket goes over `config.triage_target` without a
+  priority, and `config.on_due_soon` when its deadline is within `config.due_soon_notice` (e.g.
+  `{ minutes: 60 }`, in business time). Once per ticket, recorded in the history. The hook decides
+  where the alert goes (Slack, Discord, e-mail...). Off by default
+- `Trailticket::Ticket.run_alerts` and `bin/rails trailticket:run_alerts`, to be called every
+  minute by your scheduler
+- `ticket.triage_overdue?` and `ticket.due_within_notice?`
+
+### Upgrading
+- No new migration
+- Off by default: without changing the config, tickets work as in 0.10.0
+
 ## [0.10.0] - 2026-12-15
 
 ### Added

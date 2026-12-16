@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'trailticket/alert_configuration'
 require 'trailticket/capture_configuration'
 require 'trailticket/configuration_validation'
 require 'trailticket/service_level_configuration'
@@ -8,6 +9,7 @@ class Trailticket::Configuration
   include Trailticket::ConfigurationValidation
   include Trailticket::ServiceLevelConfiguration
   include Trailticket::CaptureConfiguration
+  include Trailticket::AlertConfiguration
 
   DEFAULT_STATUSES = %w[open in_progress waiting closed].freeze
   PRIORITIES = %w[low normal high urgent].freeze
@@ -61,6 +63,8 @@ class Trailticket::Configuration
   # ->(ticket, actor) {}; runs once, when a ticket gets its first priority with
   # triage on. actor is who triaged it (may be nil). Lambdas with only (ticket) work.
   attr_accessor :on_triaged
+
+  # on_triage_overdue and on_due_soon: see lib/trailticket/alert_configuration.rb.
 
   # --- Tickets ---------------------------------------------------------------
 

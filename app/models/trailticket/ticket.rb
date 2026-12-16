@@ -8,6 +8,7 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   include Sla
   include Closing
   include TimeTracking
+  include Alerts
 
   STATUSES = Trailticket::Configuration::DEFAULT_STATUSES
   PRIORITIES = Trailticket::Configuration::PRIORITIES
@@ -49,13 +50,9 @@ class Trailticket::Ticket < Trailticket::ApplicationRecord
   after_create_commit :notify_created
   after_update_commit :notify_status_change, if: :saved_change_to_status?
 
-  def self.initial_status
-    Trailticket.config.initial_status
-  end
+  def self.initial_status = Trailticket.config.initial_status
 
-  def self.final_statuses
-    Trailticket.config.final_statuses
-  end
+  def self.final_statuses = Trailticket.config.final_statuses
 
   def self.final_status
     final_statuses.first
